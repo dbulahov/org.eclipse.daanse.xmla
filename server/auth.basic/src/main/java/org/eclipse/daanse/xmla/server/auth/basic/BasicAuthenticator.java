@@ -62,6 +62,21 @@ public class BasicAuthenticator implements XmlaAuthenticator {
 
     private volatile String realm;
     private volatile int maxLength;
+    private volatile long rememberNanos;
+    private volatile int rememberAtMost;
+
+    /** Accepted logins by a keyed digest of user and password, the key drawn per instance; refused ones not kept. */
+    private final java.util.concurrent.ConcurrentHashMap<String, Remembered> remembered =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final byte[] rememberKey = new byte[32];
+    {
+        new java.security.SecureRandom().nextBytes(rememberKey);
+    }
+    /** The clock of the remembered logins; a test sets its own. */
+    java.util.function.LongSupplier nanos = System::nanoTime;
+
+    private record Remembered(AuthenticatedIdentity identity, long until) {
+    }
 
     @ObjectClassDefinition
     @interface Config {
@@ -74,12 +89,21 @@ public class BasicAuthenticator implements XmlaAuthenticator {
          * unauthenticated caller cannot make this server allocate at will.
          */
         int maxCredentialsLength() default 4096;
+
+        /** Seconds an accepted login is remembered without a new password check; 0 checks every request. */
+        int rememberLoginSeconds() default 300;
+
+        /** How many accepted logins are remembered at most. */
+        int rememberLoginsAtMost() default 1024;
     }
 
     @Activate
     void activate(Config config) {
         realm = config.realm();
         maxLength = config.maxCredentialsLength();
+        rememberNanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(Math.max(0, config.rememberLoginSeconds()));
+        rememberAtMost = Math.max(0, config.rememberLoginsAtMost());
+        remembered.clear();
     }
 
     @Override
@@ -142,14 +166,62 @@ public class BasicAuthenticator implements XmlaAuthenticator {
     }
 
     private Result verify(String user, char[] password) {
-        Optional<AuthenticatedIdentity> verified = credentials.verify(user, password);
-        if (verified.isEmpty()) {
-            // "no such user" and "wrong password" answer identically on purpose - the
-            // difference is only useful to someone enumerating accounts.
-            return new Result.Refused("the credentials were not accepted");
+        String key = rememberNanos > 0 && rememberAtMost > 0 ? key(user, password) : null;
+        long now = nanos.getAsLong();
+        Remembered known = key == null ? null : remembered.get(key);
+        AuthenticatedIdentity identity;
+        if (known != null && now - known.until() < 0) {
+            identity = known.identity();
+        } else {
+            Optional<AuthenticatedIdentity> verified = credentials.verify(user, password);
+            if (verified.isEmpty()) {
+                // "no such user" and "wrong password" answer identically on purpose - the
+                // difference is only useful to someone enumerating accounts.
+                if (key != null) {
+                    remembered.remove(key);
+                }
+                return new Result.Refused("the credentials were not accepted");
+            }
+            identity = verified.get();
+            if (key != null) {
+                remember(key, identity, now);
+            }
         }
-        AuthenticatedIdentity identity = verified.get();
+        // the roles are resolved for every request: a change of them counts at once
         return Result.Authenticated.of(identity.withRoles(roles.resolve(identity.principal(), identity.claims())));
+    }
+
+    private void remember(String key, AuthenticatedIdentity identity, long now) {
+        if (remembered.size() >= rememberAtMost) {
+            remembered.values().removeIf(old -> now - old.until() >= 0);
+            if (remembered.size() >= rememberAtMost) {
+                remembered.clear();
+            }
+        }
+        remembered.put(key, new Remembered(identity, now + rememberNanos));
+    }
+
+    /** A keyed digest of the pair, the password's bytes scrubbed after use. */
+    private String key(String user, char[] password) {
+        java.nio.ByteBuffer encoded = StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(password));
+        byte[] secret = new byte[encoded.remaining()];
+        encoded.get(secret);
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(rememberKey, "HmacSHA256"));
+            mac.update(user.getBytes(StandardCharsets.UTF_8));
+            mac.update((byte) 0);
+            mac.update(secret);
+            return Base64.getEncoder().encodeToString(mac.doFinal());
+        } catch (java.security.GeneralSecurityException unavailable) {
+            // no digest, nothing remembered: every request is checked
+            return null;
+        } finally {
+            Arrays.fill(secret, (byte) 0);
+            if (encoded.hasArray()) {
+                Arrays.fill(encoded.array(), (byte) 0);
+            }
+        }
     }
 
     private static int indexOfColon(byte[] pair) {

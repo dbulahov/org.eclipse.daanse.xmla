@@ -45,13 +45,19 @@ class BasicAuthenticatorTest {
 
     private BasicAuthenticator authenticator;
     private int resolutions;
+    private int checks;
+    private long now;
 
     @BeforeEach
     void wire() {
         authenticator = new BasicAuthenticator();
-        authenticator.credentials = (user, password) -> "alice".equals(user) && PASSWORD.equals(new String(password))
-                ? Optional.of(AuthenticatedIdentity.of(new NamedPrincipal(user), Claims.none()))
-                : Optional.empty();
+        authenticator.credentials = (user, password) -> {
+            checks++;
+            return "alice".equals(user) && PASSWORD.equals(new String(password))
+                    ? Optional.of(AuthenticatedIdentity.of(new NamedPrincipal(user), Claims.none()))
+                    : Optional.empty();
+        };
+        authenticator.nanos = () -> now;
         authenticator.roles = (principal, claims, external) -> {
             resolutions++;
             return Set.of("Admin");
@@ -60,6 +66,10 @@ class BasicAuthenticatorTest {
     }
 
     private static BasicAuthenticator.Config config(int maxLength) {
+        return config(maxLength, 300);
+    }
+
+    private static BasicAuthenticator.Config config(int maxLength, int rememberSeconds) {
         return new BasicAuthenticator.Config() {
 
             @Override
@@ -76,7 +86,59 @@ class BasicAuthenticatorTest {
             public int maxCredentialsLength() {
                 return maxLength;
             }
+
+            @Override
+            public int rememberLoginSeconds() {
+                return rememberSeconds;
+            }
+
+            @Override
+            public int rememberLoginsAtMost() {
+                return 1024;
+            }
         };
+    }
+
+    @Test
+    void anAcceptedLoginIsCheckedOnceWhileItIsRememberedAndItsRolesEveryTime() {
+        String login = credentials("alice", PASSWORD, StandardCharsets.UTF_8);
+        for (int request = 0; request < 3; request++) {
+            assertThat(authenticator.authenticate(with(login))).as("request %s", request)
+                    .isInstanceOf(XmlaAuthenticator.Result.Authenticated.class);
+        }
+        assertThat(checks).as("the password checked once").isEqualTo(1);
+        assertThat(resolutions).as("the roles resolved for every request").isEqualTo(3);
+    }
+
+    @Test
+    void aRefusedLoginAndAnotherPasswordAreCheckedEveryTime() {
+        authenticator.authenticate(with(credentials("alice", PASSWORD, StandardCharsets.UTF_8)));
+        for (int request = 0; request < 2; request++) {
+            assertThat(authenticator.authenticate(with(credentials("alice", "wrong", StandardCharsets.UTF_8))))
+                    .as("the wrong password, request %s", request).isInstanceOf(XmlaAuthenticator.Result.Refused.class);
+        }
+        assertThat(checks).as("the right one once, the wrong one each time").isEqualTo(3);
+    }
+
+    @Test
+    void aRememberedLoginIsCheckedAgainWhenItsTimeIsOver() {
+        String login = credentials("alice", PASSWORD, StandardCharsets.UTF_8);
+        authenticator.authenticate(with(login));
+        now += java.util.concurrent.TimeUnit.SECONDS.toNanos(299);
+        authenticator.authenticate(with(login));
+        assertThat(checks).as("within the time").isEqualTo(1);
+        now += java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+        authenticator.authenticate(with(login));
+        assertThat(checks).as("after it").isEqualTo(2);
+    }
+
+    @Test
+    void rememberingNothingChecksEveryRequest() {
+        authenticator.activate(config(4096, 0));
+        String login = credentials("alice", PASSWORD, StandardCharsets.UTF_8);
+        authenticator.authenticate(with(login));
+        authenticator.authenticate(with(login));
+        assertThat(checks).as("every request").isEqualTo(2);
     }
 
     private static XmlaRequest with(String authorization) {
