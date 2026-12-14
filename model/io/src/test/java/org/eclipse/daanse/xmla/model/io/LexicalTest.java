@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
+import org.eclipse.emf.ecore.EcorePackage;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,6 +50,18 @@ class LexicalTest {
     void subSecondPrecisionSurvives() {
         assertThat(Lexical.of(LocalDateTime.of(2026, 8, 15, 12, 24, 33, 956_667_000)))
                 .isEqualTo("2026-08-15T12:24:33.956667");
+    }
+
+    /** {@code xsd:double} spells the infinities and not-a-number INF, -INF and NaN, not as Java does. */
+    @Test
+    void infinityAndNotANumberAreSpelledAsXsdDouble() {
+        assertThat(Double.toString(Double.POSITIVE_INFINITY)).isEqualTo("Infinity");
+        assertThat(Lexical.of((Object) Double.POSITIVE_INFINITY)).isEqualTo("INF");
+        assertThat(Lexical.of((Object) Double.NEGATIVE_INFINITY)).isEqualTo("-INF");
+        assertThat(Lexical.of((Object) Double.NaN)).isEqualTo("NaN");
+        assertThat(Lexical.of((Object) Float.NEGATIVE_INFINITY)).isEqualTo("-INF");
+        assertThat(Lexical.of(EcorePackage.Literals.EDOUBLE, Double.POSITIVE_INFINITY)).isEqualTo("INF");
+        assertThat(Lexical.of((Object) 0.5)).isEqualTo("0.5");
     }
 
     /** A JDBC driver hands back a Timestamp, whose toString uses a space. */

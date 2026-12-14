@@ -72,8 +72,11 @@ public final class Lexical {
         if (value == null) {
             return null;
         }
-        String timestamp = timestampOrNull(value);
-        return timestamp != null ? timestamp : EcoreUtil.convertToString(dataType, value);
+        String special = timestampOrNull(value);
+        if (special == null) {
+            special = notFiniteOrNull(value);
+        }
+        return special != null ? special : EcoreUtil.convertToString(dataType, value);
     }
 
     /**
@@ -84,8 +87,30 @@ public final class Lexical {
         if (value == null) {
             return null;
         }
-        String timestamp = timestampOrNull(value);
-        return timestamp != null ? timestamp : value.toString();
+        String special = timestampOrNull(value);
+        if (special == null) {
+            special = notFiniteOrNull(value);
+        }
+        return special != null ? special : value.toString();
+    }
+
+    /**
+     * {@code xsd:double} spells the infinities and not-a-number {@code INF}, {@code -INF} and {@code NaN}, as
+     * Analysis Services writes 1/0 and 0/0; Java's {@code Infinity} is no such value.
+     *
+     * @return the spelling, or null when the value is a finite number or none
+     */
+    private static String notFiniteOrNull(Object value) {
+        if (value instanceof Double || value instanceof Float) {
+            double number = ((Number) value).doubleValue();
+            if (Double.isNaN(number)) {
+                return "NaN";
+            }
+            if (Double.isInfinite(number)) {
+                return number > 0 ? "INF" : "-INF";
+            }
+        }
+        return null;
     }
 
     /**
