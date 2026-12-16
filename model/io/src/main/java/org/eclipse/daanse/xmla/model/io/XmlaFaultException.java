@@ -14,6 +14,7 @@
 package org.eclipse.daanse.xmla.model.io;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The server refused, in a SOAP fault.
@@ -52,8 +53,8 @@ public class XmlaFaultException extends XmlaCodecException {
     }
 
     /** The fault's {@code faultcode}, such as {@code XMLAnalysisError.0xc10c000a}, if it carried one. */
-    public java.util.Optional<String> faultCode() {
-        return java.util.Optional.ofNullable(faultCode);
+    public Optional<String> faultCode() {
+        return Optional.ofNullable(faultCode);
     }
 
     /**

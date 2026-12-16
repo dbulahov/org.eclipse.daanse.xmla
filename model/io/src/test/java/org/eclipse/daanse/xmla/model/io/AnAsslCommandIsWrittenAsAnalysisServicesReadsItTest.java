@@ -17,13 +17,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamReader;
+import javax.xml.stream.XMLStreamWriter;
 
 import org.eclipse.daanse.xmla.model.engine.EngineFactory;
 import org.eclipse.daanse.xmla.model.engine.Event;
@@ -141,8 +145,8 @@ class AnAsslCommandIsWrittenAsAnalysisServicesReadsItTest {
      */
     @Test
     void aCommandWrittenAloneIsItsElementInItsNamespace() throws Exception {
-        java.io.StringWriter text = new java.io.StringWriter();
-        javax.xml.stream.XMLStreamWriter out = javax.xml.stream.XMLOutputFactory.newFactory().createXMLStreamWriter(text);
+        StringWriter text = new StringWriter();
+        XMLStreamWriter out = XMLOutputFactory.newFactory().createXMLStreamWriter(text);
         ExecuteRequestWriter.writeCommand(out, createOfATrace());
         out.close();
 
@@ -150,7 +154,7 @@ class AnAsslCommandIsWrittenAsAnalysisServicesReadsItTest {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         Element create = factory.newDocumentBuilder()
-                .parse(new ByteArrayInputStream(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .parse(new ByteArrayInputStream(text.toString().getBytes(StandardCharsets.UTF_8)))
                 .getDocumentElement();
         assertThat(create.getNamespaceURI()).isEqualTo(XmlaNamespaces.ENGINE);
         assertThat(only(only(create, "ObjectDefinition"), "Trace").getNamespaceURI()).isEqualTo(XmlaNamespaces.ENGINE);

@@ -19,11 +19,20 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 import org.eclipse.daanse.xmla.api.XmlaRequest;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.eclipse.daanse.xmla.api.auth.AuthRanking;
 import org.eclipse.daanse.xmla.api.auth.AuthenticatedIdentity;
 import org.eclipse.daanse.xmla.api.auth.RoleResolution;
@@ -66,14 +75,14 @@ public class BasicAuthenticator implements XmlaAuthenticator {
     private volatile int rememberAtMost;
 
     /** Accepted logins by a keyed digest of user and password, the key drawn per instance; refused ones not kept. */
-    private final java.util.concurrent.ConcurrentHashMap<String, Remembered> remembered =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Remembered> remembered =
+            new ConcurrentHashMap<>();
     private final byte[] rememberKey = new byte[32];
     {
-        new java.security.SecureRandom().nextBytes(rememberKey);
+        new SecureRandom().nextBytes(rememberKey);
     }
     /** The clock of the remembered logins; a test sets its own. */
-    java.util.function.LongSupplier nanos = System::nanoTime;
+    LongSupplier nanos = System::nanoTime;
 
     private record Remembered(AuthenticatedIdentity identity, long until) {
     }
@@ -101,7 +110,7 @@ public class BasicAuthenticator implements XmlaAuthenticator {
     void activate(Config config) {
         realm = config.realm();
         maxLength = config.maxCredentialsLength();
-        rememberNanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(Math.max(0, config.rememberLoginSeconds()));
+        rememberNanos = TimeUnit.SECONDS.toNanos(Math.max(0, config.rememberLoginSeconds()));
         rememberAtMost = Math.max(0, config.rememberLoginsAtMost());
         remembered.clear();
     }
@@ -203,17 +212,17 @@ public class BasicAuthenticator implements XmlaAuthenticator {
 
     /** A keyed digest of the pair, the password's bytes scrubbed after use. */
     private String key(String user, char[] password) {
-        java.nio.ByteBuffer encoded = StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(password));
+        ByteBuffer encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password));
         byte[] secret = new byte[encoded.remaining()];
         encoded.get(secret);
         try {
-            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
-            mac.init(new javax.crypto.spec.SecretKeySpec(rememberKey, "HmacSHA256"));
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(rememberKey, "HmacSHA256"));
             mac.update(user.getBytes(StandardCharsets.UTF_8));
             mac.update((byte) 0);
             mac.update(secret);
             return Base64.getEncoder().encodeToString(mac.doFinal());
-        } catch (java.security.GeneralSecurityException unavailable) {
+        } catch (GeneralSecurityException unavailable) {
             // no digest, nothing remembered: every request is checked
             return null;
         } finally {

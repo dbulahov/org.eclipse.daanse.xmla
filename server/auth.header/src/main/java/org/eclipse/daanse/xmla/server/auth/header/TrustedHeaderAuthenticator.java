@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.eclipse.daanse.xmla.api.XmlaRequest;
 import org.eclipse.daanse.xmla.api.auth.AuthClaims;
@@ -278,10 +279,10 @@ public class TrustedHeaderAuthenticator implements XmlaAuthenticator {
      */
     private static final class Refusals {
 
-        private final java.util.concurrent.atomic.AtomicLong since =
-                new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
-        private final java.util.concurrent.atomic.AtomicLong count =
-                new java.util.concurrent.atomic.AtomicLong();
+        private final AtomicLong since =
+                new AtomicLong(System.nanoTime());
+        private final AtomicLong count =
+                new AtomicLong();
         private volatile String last;
 
         private void record(String peer) {

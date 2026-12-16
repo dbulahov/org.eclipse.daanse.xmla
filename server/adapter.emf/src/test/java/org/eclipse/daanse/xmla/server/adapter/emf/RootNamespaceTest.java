@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.daanse.xmla.api.XmlaConnector;
 import org.eclipse.daanse.xmla.api.XmlaRequest;
@@ -191,8 +192,8 @@ class RootNamespaceTest {
             }
 
             @Override
-            public java.util.Set<String> served() {
-                return java.util.Set.of("DISCOVER_SCHEMA_ROWSETS", "MDSCHEMA_CUBES");
+            public Set<String> served() {
+                return Set.of("DISCOVER_SCHEMA_ROWSETS", "MDSCHEMA_CUBES");
             }
         };
 

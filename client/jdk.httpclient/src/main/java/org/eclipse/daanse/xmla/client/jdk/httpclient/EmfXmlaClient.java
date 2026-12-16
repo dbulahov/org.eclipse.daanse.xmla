@@ -24,14 +24,18 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import javax.xml.stream.XMLStreamException;
 
 import org.eclipse.daanse.xmla.model.io.RowsetCatalog;
 import org.eclipse.daanse.xmla.model.io.XmlaCodecException;
-import org.eclipse.daanse.xmla.model.io.XmlaFaultException;
 import org.eclipse.daanse.xmla.model.io.SoapFaultReader;
 import org.eclipse.daanse.xmla.model.io.UnknownRequestTypeException;
 import org.eclipse.daanse.xmla.model.io.XmlaNamespaces;
@@ -84,19 +88,19 @@ public final class EmfXmlaClient {
     private final List<EObject> requestHeaders;
     private final String userAgent;
     /** HTTP headers of the caller's own, sent with every request, in their order. */
-    private final java.util.Map<String, String> httpHeaders;
+    private final Map<String, String> httpHeaders;
 
     /** The HTTP headers this client writes itself, which {@link #withHttpHeader} does not take. */
-    private static final java.util.Set<String> OWN_HEADERS = java.util.Set.of("authorization", "content-type",
+    private static final Set<String> OWN_HEADERS = Set.of("authorization", "content-type",
             "soapaction", "user-agent");
 
     private EmfXmlaClient(URI endpoint, HttpClient http, String authorization, Duration timeout,
             List<EObject> requestHeaders) {
-        this(endpoint, http, authorization, timeout, requestHeaders, USER_AGENT, java.util.Map.of());
+        this(endpoint, http, authorization, timeout, requestHeaders, USER_AGENT, Map.of());
     }
 
     private EmfXmlaClient(URI endpoint, HttpClient http, String authorization, Duration timeout,
-            List<EObject> requestHeaders, String userAgent, java.util.Map<String, String> httpHeaders) {
+            List<EObject> requestHeaders, String userAgent, Map<String, String> httpHeaders) {
         this.endpoint = endpoint;
         this.http = http;
         this.authorization = authorization;
@@ -155,14 +159,14 @@ public final class EmfXmlaClient {
      *                                  {@code SOAPAction} and {@code User-Agent} (see {@link #identifyingAs})
      */
     public EmfXmlaClient withHttpHeader(String name, String value) {
-        if (OWN_HEADERS.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+        if (OWN_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
             throw new IllegalArgumentException("the client writes " + name + " itself");
         }
-        java.util.Map<String, String> headers = new java.util.LinkedHashMap<>(httpHeaders);
+        Map<String, String> headers = new LinkedHashMap<>(httpHeaders);
         headers.keySet().removeIf(existing -> existing.equalsIgnoreCase(name));
         headers.put(name, value);
         return new EmfXmlaClient(endpoint, http, authorization, timeout, requestHeaders, userAgent,
-                java.util.Collections.unmodifiableMap(headers));
+                Collections.unmodifiableMap(headers));
     }
 
     /** The same client with a different request timeout. */
@@ -268,7 +272,7 @@ public final class EmfXmlaClient {
      * rowset a server added after this client was built needs no new client. The restrictions and properties are
      * those of {@code request} (built with {@link DiscoverRequest}); the request type it holds is not read.
      */
-    public List<java.util.Map<String, String>> discoverRows(String requestType, Discover request)
+    public List<Map<String, String>> discoverRows(String requestType, Discover request)
             throws IOException, InterruptedException {
         ByteArrayOutputStream target = new ByteArrayOutputStream();
         try {

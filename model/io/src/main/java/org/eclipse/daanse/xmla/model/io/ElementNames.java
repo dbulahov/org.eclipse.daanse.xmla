@@ -13,6 +13,7 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -101,7 +102,7 @@ public final class ElementNames {
 
     /** {@code _xHHHH_} with upper-case digits, eight of them beyond the basic plane. */
     private static String escape(int codePoint) {
-        return String.format(java.util.Locale.ROOT, codePoint > 0xFFFF ? "_x%08X_" : "_x%04X_", codePoint);
+        return String.format(Locale.ROOT, codePoint > 0xFFFF ? "_x%08X_" : "_x%04X_", codePoint);
     }
 
     /** XML 1.0 (fifth edition) {@code NameStartChar}. */

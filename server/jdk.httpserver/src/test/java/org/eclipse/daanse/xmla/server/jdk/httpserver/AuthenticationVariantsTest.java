@@ -24,6 +24,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.sun.net.httpserver.HttpServer;
 import org.eclipse.daanse.xmla.api.SimpleSessionHandler;
 import org.eclipse.daanse.xmla.api.XmlaConnector;
 import org.eclipse.daanse.xmla.api.XmlaRequest;
@@ -107,14 +109,14 @@ class AuthenticationVariantsTest {
 
     private final class HttpServerUnderTest implements AutoCloseable {
 
-        private final com.sun.net.httpserver.HttpServer server;
+        private final HttpServer server;
         private final Recording connector = new Recording();
         private final URI uri;
 
         private HttpServerUnderTest(AuthenticationChain chain, boolean requirePrincipal) throws IOException {
             EmfXmlaAdapter adapter = new EmfXmlaAdapter(connector, new SimpleSessionHandler() {
             }, null, new AccessPolicy(requirePrincipal, Set.of("DISCOVER_DATASOURCES")));
-            server = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/xmla", new EmfXmlaHttpHandler(adapter, "", () -> chain));
             server.start();
             uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/xmla");
@@ -209,7 +211,7 @@ class AuthenticationVariantsTest {
             order.add(addDummy);
         }
         if (reversed) {
-            java.util.Collections.reverse(order);
+            Collections.reverse(order);
         }
         order.forEach(Runnable::run);
         return chain;

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.eclipse.daanse.xmla.model.rowset.tabular.restrictions.RestrictionsTabularPackage;
 import org.eclipse.emf.ecore.EAnnotation;
@@ -137,7 +138,7 @@ class TabularModelShapeTest {
 
         assertThat(order).as("the position in the client's batch is the only thing that ties an answer "
                 + "to a request; it has to be stated, and it has to be 0..47 without a hole")
-                .containsExactlyInAnyOrderElementsOf(java.util.stream.IntStream.range(0, ROWSETS).boxed().toList());
+                .containsExactlyInAnyOrderElementsOf(IntStream.range(0, ROWSETS).boxed().toList());
     }
 
     @Test

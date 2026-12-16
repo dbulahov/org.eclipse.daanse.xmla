@@ -15,6 +15,8 @@ package org.eclipse.daanse.xmla.api;
 import java.util.Iterator;
 import java.util.List;
 
+import org.eclipse.emf.ecore.impl.MinimalEObjectImpl;
+
 /**
  * An Execute result written row by row as the rows come, not at once -- what {@code Subscribe} to a trace answers: an
  * open rowset, one row for each event, until the subscription ends.
@@ -28,7 +30,7 @@ import java.util.List;
  * Services writes a trace's rows: {@code <row><a>10</a><b>6</b><c>SELECT …</c></row>} under
  * {@code <xsd:element sql:field="EventClass" name="a" type="xsd:int"/>}.
  */
-public abstract class RowStream extends org.eclipse.emf.ecore.impl.MinimalEObjectImpl.Container
+public abstract class RowStream extends MinimalEObjectImpl.Container
         implements AutoCloseable {
 
     /**

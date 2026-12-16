@@ -43,9 +43,11 @@ import org.eclipse.daanse.xmla.model.csdl.v2.bi.TStability;
 import org.eclipse.daanse.xmla.model.csdl.v2.bi.TState;
 import org.eclipse.daanse.xmla.model.csdl.v2.edm.util.EdmResourceFactoryImpl;
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
+import org.eclipse.emf.ecore.util.ExtendedMetaData;
 import org.eclipse.emf.ecore.util.FeatureMapUtil;
 import org.eclipse.emf.ecore.xmi.XMLResource;
 
@@ -149,7 +151,7 @@ public class CsdlBiSchemaBuilderHelper {
     public void setBiVersion(TSchema schema, String version) {
         // Add bi:Version attribute to the schema using the anyAttribute FeatureMap
         // The bi:Version attribute uses the BI namespace URI
-        org.eclipse.emf.ecore.EStructuralFeature versionFeature = org.eclipse.emf.ecore.util.ExtendedMetaData.INSTANCE
+        EStructuralFeature versionFeature = ExtendedMetaData.INSTANCE
                 .demandFeature(BiPackage.eNS_URI, "Version", false);
         schema.getAnyAttribute().add(versionFeature, version);
     }

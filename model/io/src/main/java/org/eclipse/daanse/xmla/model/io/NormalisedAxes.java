@@ -13,7 +13,11 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.daanse.xmla.model.mddataset.Axis;
 import org.eclipse.daanse.xmla.model.mddataset.CellProperty;
@@ -82,13 +86,13 @@ public final class NormalisedAxes {
         NormTupleSet set = factory.createNormTupleSet();
         set.setNormTuples(factory.createNormTuplesType());
         set.setMembersLookup(factory.createNormTupleSetMembersLookup());
-        List<java.util.Map<List<String>, Integer>> ordinals = new java.util.ArrayList<>();
+        List<Map<List<String>, Integer>> ordinals = new ArrayList<>();
         for (TupleType tuple : tuples.getTuple()) {
             NormTuplesTypeNormTuple normTuple = factory.createNormTuplesTypeNormTuple();
             List<MemberType> members = tuple.getMember();
             for (int position = 0; position < members.size(); position++) {
                 if (ordinals.size() == position) {
-                    ordinals.add(new java.util.HashMap<>());
+                    ordinals.add(new HashMap<>());
                     set.getMembersLookup().getMembers().add(MdDatasetFactory.eINSTANCE.createMembersType());
                 }
                 MemberType member = members.get(position);
@@ -100,7 +104,7 @@ public final class NormalisedAxes {
                         looked.getAny().remove(property);
                     }
                 }
-                java.util.Map<List<String>, Integer> known = ordinals.get(position);
+                Map<List<String>, Integer> known = ordinals.get(position);
                 List<MemberType> lookup = set.getMembersLookup().getMembers().get(position).getMember();
                 Integer ordinal = known.computeIfAbsent(identityOf(looked), key -> {
                     lookup.add(looked);
@@ -129,7 +133,7 @@ public final class NormalisedAxes {
                     .append(property.getValue()).append(';'));
             uniqueName = content.toString();
         }
-        return java.util.Arrays.asList(member.getHierarchy(), uniqueName);
+        return Arrays.asList(member.getHierarchy(), uniqueName);
     }
 
     /** The dataset with every normalised set of its axes replaced by its tuples; the same dataset, changed. */

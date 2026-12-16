@@ -20,7 +20,9 @@ import java.util.Optional;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
 import org.eclipse.daanse.xmla.model.xmla.RestrictionEntry;
 import org.eclipse.daanse.xmla.model.xmla.XmlaFactory;
+import org.eclipse.emf.ecore.EAnnotation;
 import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EDataType;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.util.EcoreUtil;
@@ -62,7 +64,7 @@ public final class RestrictionsBinder {
             for (RestrictionEntry entry : request.getRestrictions().getRestrictionList()) {
                 EStructuralFeature feature = featureFor(restrictionsClass.get(), entry.getName());
                 if (feature != null && entry.getValue() != null) {
-                    bound.eSet(feature, EcoreUtil.createFromString((org.eclipse.emf.ecore.EDataType) feature.getEType(),
+                    bound.eSet(feature, EcoreUtil.createFromString((EDataType) feature.getEType(),
                             entry.getValue()));
                 }
             }
@@ -82,7 +84,7 @@ public final class RestrictionsBinder {
             }
             RestrictionEntry entry = XmlaFactory.eINSTANCE.createRestrictionEntry();
             entry.setName(ExtendedMetaData.INSTANCE.getName(feature));
-            entry.setValue(EcoreUtil.convertToString((org.eclipse.emf.ecore.EDataType) feature.getEType(),
+            entry.setValue(EcoreUtil.convertToString((EDataType) feature.getEType(),
                     restrictions.eGet(feature)));
             result.add(entry);
         }
@@ -91,7 +93,7 @@ public final class RestrictionsBinder {
 
     /** The request type a restrictions class belongs to. */
     public static Optional<String> requestTypeOf(EObject restrictions) {
-        org.eclipse.emf.ecore.EAnnotation annotation = restrictions.eClass().getEAnnotation(RowsetCatalog.ANNOTATION);
+        EAnnotation annotation = restrictions.eClass().getEAnnotation(RowsetCatalog.ANNOTATION);
         return annotation == null ? Optional.empty() : Optional.ofNullable(annotation.getDetails().get("requestType"));
     }
 

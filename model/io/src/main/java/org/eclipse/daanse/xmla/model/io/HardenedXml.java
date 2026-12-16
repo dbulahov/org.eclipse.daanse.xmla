@@ -16,6 +16,10 @@ package org.eclipse.daanse.xmla.model.io;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
 
+import com.ctc.wstx.api.WstxOutputProperties;
+import com.ctc.wstx.stax.WstxInputFactory;
+import com.ctc.wstx.stax.WstxOutputFactory;
+
 /**
  * One place for how this codec obtains its StAX factories, so the security
  * decisions are made once.
@@ -52,11 +56,11 @@ public final class HardenedXml {
      * normalisation.
      */
     public static XMLOutputFactory output() {
-        com.ctc.wstx.stax.WstxOutputFactory factory = new com.ctc.wstx.stax.WstxOutputFactory();
+        WstxOutputFactory factory = new WstxOutputFactory();
         // {@link XmlFragment} writes a column holding plain text as characters with no
         // element around them, which the one-root rule Woodstox polices by default
         // would reject.
-        factory.setProperty(com.ctc.wstx.api.WstxOutputProperties.P_OUTPUT_VALIDATE_STRUCTURE, Boolean.FALSE);
+        factory.setProperty(WstxOutputProperties.P_OUTPUT_VALIDATE_STRUCTURE, Boolean.FALSE);
         return factory;
     }
 
@@ -70,7 +74,7 @@ public final class HardenedXml {
     public static XMLInputFactory input() {
         // Pinned like the writer, so the parser does not depend on what else the
         // deployment carries.
-        XMLInputFactory factory = new com.ctc.wstx.stax.WstxInputFactory();
+        XMLInputFactory factory = new WstxInputFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
         for (String cap : SIZE_CAPS) {

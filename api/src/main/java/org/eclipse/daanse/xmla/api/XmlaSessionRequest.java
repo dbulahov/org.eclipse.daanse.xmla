@@ -14,6 +14,8 @@
 package org.eclipse.daanse.xmla.api;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -41,10 +43,10 @@ public record XmlaSessionRequest(long ordinal, String method, String requestType
     public static final int KEPT_TEXT = 65_536;
 
     public XmlaSessionRequest {
-        restrictions = restrictions == null ? Map.of() : java.util.Collections.unmodifiableMap(
-                new java.util.LinkedHashMap<>(restrictions));
-        properties = properties == null ? Map.of() : java.util.Collections.unmodifiableMap(
-                new java.util.LinkedHashMap<>(properties));
+        restrictions = restrictions == null ? Map.of() : Collections.unmodifiableMap(
+                new LinkedHashMap<>(restrictions));
+        properties = properties == null ? Map.of() : Collections.unmodifiableMap(
+                new LinkedHashMap<>(properties));
         if (commandText != null && commandText.length() > KEPT_TEXT) {
             commandText = commandText.substring(0, KEPT_TEXT);
         }

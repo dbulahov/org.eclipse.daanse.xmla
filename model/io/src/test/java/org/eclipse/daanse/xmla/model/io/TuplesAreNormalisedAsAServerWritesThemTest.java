@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import org.assertj.core.groups.Tuple;
 import org.eclipse.daanse.xmla.model.mddataset.CellProperty;
 import org.eclipse.daanse.xmla.model.mddataset.MemberType;
 import org.eclipse.daanse.xmla.model.mddataset.TuplesType;
@@ -91,7 +92,7 @@ class TuplesAreNormalisedAsAServerWritesThemTest {
             for (int position = 0; position < written.size(); position++) {
                 assertThat(read.get(position).getAny()).extracting(CellProperty::getTagName, CellProperty::getValue)
                         .as("the member at " + index + "/" + position).containsExactlyElementsOf(written.get(position)
-                                .getAny().stream().map(p -> org.assertj.core.groups.Tuple.tuple(p.getTagName(), p.getValue()))
+                                .getAny().stream().map(p -> Tuple.tuple(p.getTagName(), p.getValue()))
                                 .toList());
             }
         }

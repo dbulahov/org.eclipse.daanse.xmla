@@ -20,6 +20,7 @@ import javax.xml.stream.XMLStreamWriter;
 
 import org.eclipse.emf.ecore.EAnnotation;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.ExtendedMetaData;
 
 /**
  * Writes a SOAP envelope whose body is produced by a callback.
@@ -86,7 +87,7 @@ public final class SoapEnvelopeWriter {
      */
     private static String namespaceOf(EObject header) {
         EAnnotation annotation = header.eClass()
-                .getEAnnotation(org.eclipse.emf.ecore.util.ExtendedMetaData.ANNOTATION_URI);
+                .getEAnnotation(ExtendedMetaData.ANNOTATION_URI);
         String namespace = annotation == null ? null : annotation.getDetails().get("namespace");
         return namespace == null || namespace.isEmpty() || "##targetNamespace".equals(namespace) ? XmlaNamespaces.XMLA
                 : namespace;
@@ -97,7 +98,7 @@ public final class SoapEnvelopeWriter {
      * ExtendedMetaData.
      */
     private static String wireNameOf(EObject header) {
-        String name = org.eclipse.emf.ecore.util.ExtendedMetaData.INSTANCE.getName(header.eClass());
+        String name = ExtendedMetaData.INSTANCE.getName(header.eClass());
         return name == null || name.isEmpty() ? header.eClass().getName() : name;
     }
 }

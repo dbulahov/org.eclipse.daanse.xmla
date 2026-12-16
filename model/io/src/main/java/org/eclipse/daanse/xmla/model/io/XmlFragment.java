@@ -15,6 +15,9 @@ package org.eclipse.daanse.xmla.model.io;
 
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
@@ -99,10 +102,10 @@ final class XmlFragment {
      */
     private static final class Bindings {
 
-        private final java.util.ArrayDeque<java.util.Map<String, String>> scopes = new java.util.ArrayDeque<>();
+        private final ArrayDeque<Map<String, String>> scopes = new ArrayDeque<>();
 
         void push() {
-            scopes.push(new java.util.HashMap<>());
+            scopes.push(new HashMap<>());
         }
 
         void pop() {
@@ -110,7 +113,7 @@ final class XmlFragment {
         }
 
         boolean covers(String prefix, String namespace) {
-            for (java.util.Map<String, String> scope : scopes) {
+            for (Map<String, String> scope : scopes) {
                 String bound = scope.get(prefix);
                 if (bound != null) {
                     return bound.equals(namespace);

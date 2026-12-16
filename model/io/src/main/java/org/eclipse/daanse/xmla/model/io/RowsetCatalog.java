@@ -33,9 +33,11 @@ import org.eclipse.emf.ecore.EAnnotation;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EClassifier;
 import org.eclipse.emf.ecore.EEnum;
+import org.eclipse.emf.ecore.EModelElement;
 import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.eclipse.emf.ecore.util.ExtendedMetaData;
 import org.eclipse.emf.ecore.EObject;
 
 /**
@@ -208,11 +210,11 @@ public final class RowsetCatalog {
         if (restrictions == null) {
             return List.of();
         }
-        List<String> required = new java.util.ArrayList<>();
-        for (org.eclipse.emf.ecore.EStructuralFeature feature : restrictions.getEStructuralFeatures()) {
-            org.eclipse.emf.ecore.EAnnotation annotation = feature.getEAnnotation(ANNOTATION);
+        List<String> required = new ArrayList<>();
+        for (EStructuralFeature feature : restrictions.getEStructuralFeatures()) {
+            EAnnotation annotation = feature.getEAnnotation(ANNOTATION);
             if (annotation != null && "true".equals(annotation.getDetails().get("required"))) {
-                String name = org.eclipse.emf.ecore.util.ExtendedMetaData.INSTANCE.getName(feature);
+                String name = ExtendedMetaData.INSTANCE.getName(feature);
                 required.add(name == null || name.isEmpty() ? feature.getName() : name);
             }
         }
@@ -241,8 +243,8 @@ public final class RowsetCatalog {
         }
         List<Restriction> result = new ArrayList<>();
         int ordinal = 0;
-        for (org.eclipse.emf.ecore.EStructuralFeature feature : restrictions.getEStructuralFeatures()) {
-            result.add(new Restriction(ordinal++, org.eclipse.emf.ecore.util.ExtendedMetaData.INSTANCE.getName(feature),
+        for (EStructuralFeature feature : restrictions.getEStructuralFeatures()) {
+            result.add(new Restriction(ordinal++, ExtendedMetaData.INSTANCE.getName(feature),
                     RowsetSchemaWriter.xsdTypeOf(feature)));
         }
         return Collections.unmodifiableList(result);
@@ -280,7 +282,7 @@ public final class RowsetCatalog {
      * The same self-description, restricted to the request types a server actually
      * serves, so that it announces no rowset it cannot answer.
      */
-    public static List<EObject> schemaRowsets(java.util.Set<String> requestTypes) {
+    public static List<EObject> schemaRowsets(Set<String> requestTypes) {
         List<EObject> rows = new ArrayList<>();
         for (Map.Entry<String, EClass> entry : rowsets().entrySet()) {
             if (!requestTypes.contains(entry.getKey())) {
@@ -351,7 +353,7 @@ public final class RowsetCatalog {
     public record Restriction(int ordinal, String name, String type) {
     }
 
-    private static String detail(org.eclipse.emf.ecore.EModelElement element, String key) {
+    private static String detail(EModelElement element, String key) {
         EAnnotation annotation = element.getEAnnotation(ANNOTATION);
         return annotation == null ? null : annotation.getDetails().get(key);
     }

@@ -14,6 +14,7 @@
 package org.eclipse.daanse.xmla.api;
 
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.daanse.xmla.model.xmla.Discover;
 import org.eclipse.daanse.xmla.model.xmla.Execute;
@@ -66,8 +67,8 @@ public interface XmlaConnector {
      *
      * @return request types as they appear on the wire, e.g. {@code MDSCHEMA_CUBES}
      */
-    default java.util.Set<String> served() {
-        return java.util.Set.of();
+    default Set<String> served() {
+        return Set.of();
     }
 
     /**

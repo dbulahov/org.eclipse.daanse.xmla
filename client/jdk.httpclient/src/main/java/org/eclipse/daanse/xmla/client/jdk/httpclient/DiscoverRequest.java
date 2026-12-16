@@ -13,6 +13,7 @@
  */
 package org.eclipse.daanse.xmla.client.jdk.httpclient;
 
+import org.eclipse.daanse.xmla.model.io.RestrictionsBinder;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
 import org.eclipse.daanse.xmla.model.xmla.Properties;
 import org.eclipse.daanse.xmla.model.xmla.PropertyList;
@@ -20,6 +21,9 @@ import org.eclipse.daanse.xmla.model.xmla.RequestTypeEnum;
 import org.eclipse.daanse.xmla.model.xmla.RestrictionEntry;
 import org.eclipse.daanse.xmla.model.xmla.Restrictions;
 import org.eclipse.daanse.xmla.model.xmla.XmlaFactory;
+import org.eclipse.emf.ecore.EDataType;
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 
 /**
  * Builds the {@link Discover} the client sends.
@@ -63,13 +67,13 @@ public final class DiscoverRequest {
      * wire name, in the order the RestrictionsMask is defined over. The setters
      * show what a server can be asked to filter by, typed.
      */
-    public static DiscoverRequest of(org.eclipse.emf.ecore.EObject restrictions) {
-        String requestType = org.eclipse.daanse.xmla.model.io.RestrictionsBinder.requestTypeOf(restrictions)
+    public static DiscoverRequest of(EObject restrictions) {
+        String requestType = RestrictionsBinder.requestTypeOf(restrictions)
                 .orElseThrow(() -> new IllegalArgumentException(restrictions.eClass().getName()
                         + " does not name a request type; only the model's <X>Restrictions " + "classes do"));
         DiscoverRequest request = new DiscoverRequest(RequestTypeEnum.getByName(requestType));
         request.discover.getRestrictions().getRestrictionList()
-                .addAll(org.eclipse.daanse.xmla.model.io.RestrictionsBinder.entries(restrictions));
+                .addAll(RestrictionsBinder.entries(restrictions));
         return request;
     }
 
@@ -93,8 +97,8 @@ public final class DiscoverRequest {
         if (feature == null) {
             throw new IllegalArgumentException("the model has no PropertyList property named " + name);
         }
-        list.eSet(feature, org.eclipse.emf.ecore.util.EcoreUtil
-                .createFromString((org.eclipse.emf.ecore.EDataType) feature.getEType(), value));
+        list.eSet(feature, EcoreUtil
+                .createFromString((EDataType) feature.getEType(), value));
         return this;
     }
 

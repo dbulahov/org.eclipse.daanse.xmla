@@ -16,6 +16,8 @@ package org.eclipse.daanse.xmla.server.auth.store.ldap;
 import java.io.IOException;
 import java.util.Hashtable;
 
+import javax.naming.AuthenticationException;
+import javax.naming.CommunicationException;
 import javax.naming.Context;
 import javax.naming.NamingException;
 import javax.naming.directory.DirContext;
@@ -91,7 +93,7 @@ final class Directory {
      */
     static Connection asUser(Settings settings, String userDn, char[] password) throws NamingException {
         if (password == null || password.length == 0) {
-            throw new javax.naming.AuthenticationException("an empty password is not a password");
+            throw new AuthenticationException("an empty password is not a password");
         }
         return open(settings, userDn, password, false);
     }
@@ -136,7 +138,7 @@ final class Directory {
             if (failed instanceof RuntimeException runtime) {
                 throw runtime;
             }
-            throw new javax.naming.CommunicationException("StartTLS was refused: " + failed.getMessage());
+            throw new CommunicationException("StartTLS was refused: " + failed.getMessage());
         }
     }
 

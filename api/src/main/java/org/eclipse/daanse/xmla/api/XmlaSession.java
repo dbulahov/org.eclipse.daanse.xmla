@@ -15,6 +15,8 @@ package org.eclipse.daanse.xmla.api;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -39,7 +41,7 @@ public final class XmlaSession {
     private volatile Instant lastCommandEndedAt;
     private volatile String lastCommand;
     private volatile AuthenticatedIdentity identity;
-    private final java.util.ArrayDeque<XmlaSessionRequest> requests = new java.util.ArrayDeque<>();
+    private final ArrayDeque<XmlaSessionRequest> requests = new ArrayDeque<>();
     private long served;
 
     XmlaSession(String id, Instant startedAt) {
@@ -139,9 +141,9 @@ public final class XmlaSession {
     }
 
     /** The latest requests this session served, the oldest first: at most {@link #KEPT_REQUESTS}. */
-    public java.util.List<XmlaSessionRequest> requests() {
+    public List<XmlaSessionRequest> requests() {
         synchronized (requests) {
-            return java.util.List.copyOf(requests);
+            return List.copyOf(requests);
         }
     }
 

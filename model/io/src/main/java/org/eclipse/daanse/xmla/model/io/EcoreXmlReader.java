@@ -16,6 +16,8 @@ package org.eclipse.daanse.xmla.model.io;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +25,7 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
+import org.eclipse.daanse.xmla.model.msxmla.MsXmlaPackage;
 import org.eclipse.emf.ecore.EAttribute;
 import org.eclipse.emf.ecore.EAnnotation;
 import org.eclipse.emf.ecore.EClass;
@@ -62,7 +65,7 @@ public final class EcoreXmlReader {
         // it does the registry cannot be asked about it. msxmla contributes
         // NormTupleSet to mddataset's SetType group and nothing else here would touch
         // it.
-        org.eclipse.daanse.xmla.model.msxmla.MsXmlaPackage.eINSTANCE.getName();
+        MsXmlaPackage.eINSTANCE.getName();
     }
 
     /** Feature lookup per EClass, built once from the model. */
@@ -74,7 +77,7 @@ public final class EcoreXmlReader {
      * The element names from the envelope down to where the reader stands, while it records where it read what; null
      * when it does not.
      */
-    private final java.util.List<String> path;
+    private final List<String> path;
 
     public EcoreXmlReader(Unknown unknown) {
         this(unknown, null);
@@ -86,9 +89,9 @@ public final class EcoreXmlReader {
      *
      * @param above the element names above the element read, from the envelope down; {@code null} records nothing
      */
-    public EcoreXmlReader(Unknown unknown, java.util.List<String> above) {
+    public EcoreXmlReader(Unknown unknown, List<String> above) {
         this.unknown = unknown;
-        this.path = above == null ? null : new java.util.ArrayList<>(above);
+        this.path = above == null ? null : new ArrayList<>(above);
     }
 
     private ElementLocation.Position here(XMLStreamReader in, String child) {
@@ -290,7 +293,7 @@ public final class EcoreXmlReader {
     private static void add(EObject object, EStructuralFeature feature, EObject child) {
         if (feature.isMany()) {
             @SuppressWarnings("unchecked")
-            var many = (java.util.List<EObject>) object.eGet(feature);
+            var many = (List<EObject>) object.eGet(feature);
             many.add(child);
         } else {
             object.eSet(feature, child);
@@ -398,7 +401,7 @@ public final class EcoreXmlReader {
         Object value = parse(feature, text, in);
         if (feature.isMany()) {
             @SuppressWarnings("unchecked")
-            var many = (java.util.List<Object>) object.eGet(feature);
+            var many = (List<Object>) object.eGet(feature);
             many.add(value);
         } else {
             object.eSet(feature, value);
@@ -413,7 +416,7 @@ public final class EcoreXmlReader {
             // conversion would not fail here, it would invert the meaning. Microsoft
             // clients also write .NET's Boolean.ToString() - "True", "False" - into
             // restrictions such as ShowHiddenCubes, so the case is not held against them.
-            return switch (text.trim().toLowerCase(java.util.Locale.ROOT)) {
+            return switch (text.trim().toLowerCase(Locale.ROOT)) {
             case "true", "1" -> Boolean.TRUE;
             case "false", "0" -> Boolean.FALSE;
             default -> throw new XmlaCodecException(

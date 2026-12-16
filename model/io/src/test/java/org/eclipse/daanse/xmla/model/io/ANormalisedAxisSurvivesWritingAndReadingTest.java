@@ -15,6 +15,7 @@ package org.eclipse.daanse.xmla.model.io;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import javax.xml.stream.XMLStreamReader;
 
 import org.eclipse.daanse.xmla.model.mddataset.Axis;
 import org.eclipse.daanse.xmla.model.mddataset.MdDataset;
+import org.eclipse.daanse.xmla.model.mddataset.MemberType;
 import org.eclipse.daanse.xmla.model.mddataset.MembersType;
 import org.eclipse.daanse.xmla.model.msxmla.MsXmlaFactory;
 import org.eclipse.daanse.xmla.model.msxmla.NormTupleSet;
@@ -72,7 +74,7 @@ class ANormalisedAxisSurvivesWritingAndReadingTest {
         return set;
     }
 
-    private static MembersType members(org.eclipse.daanse.xmla.model.mddataset.MemberType... members) {
+    private static MembersType members(MemberType... members) {
         MembersType list = Datasets.FACTORY.createMembersType();
         list.getMember().addAll(List.of(members));
         return list;
@@ -114,7 +116,7 @@ class ANormalisedAxisSurvivesWritingAndReadingTest {
         XmlaMessageCodec.writeExecuteResponse(written, List.of(), withNormalisedRows());
 
         XMLStreamReader in = XMLInputFactory.newFactory()
-                .createXMLStreamReader(new java.io.ByteArrayInputStream(written.toByteArray()));
+                .createXMLStreamReader(new ByteArrayInputStream(written.toByteArray()));
         List<String> seen = new ArrayList<>();
         while (in.hasNext()) {
             if (in.next() == XMLStreamConstants.START_ELEMENT) {

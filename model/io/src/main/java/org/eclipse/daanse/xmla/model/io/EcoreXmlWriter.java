@@ -18,7 +18,9 @@ import javax.xml.stream.XMLStreamWriter;
 
 import org.eclipse.emf.ecore.EAnnotation;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -53,7 +55,7 @@ public final class EcoreXmlWriter {
      * stand in. {@code uuid} is deliberately absent although it is a string
      * restriction: an empty one is still not a GUID.
      */
-    private static final java.util.Set<String> TEXT_XSD_TYPES = java.util.Set.of("xsd:string", "xsd:anyType",
+    private static final Set<String> TEXT_XSD_TYPES = Set.of("xsd:string", "xsd:anyType",
             "xsd:anyURI");
 
     private final String namespace;
@@ -238,13 +240,13 @@ public final class EcoreXmlWriter {
                 // list, but it is on the wire.
                 String wrapper = slot.wrapper();
                 Iterable<?> elements = (Iterable<?>) value;
-                if (wrapper != null && !((java.util.Collection<?>) value).isEmpty()) {
+                if (wrapper != null && !((Collection<?>) value).isEmpty()) {
                     out.writeStartElement(namespace, wrapper);
                 }
                 for (Object element : elements) {
                     writeOne(out, slot, element);
                 }
-                if (wrapper != null && !((java.util.Collection<?>) value).isEmpty()) {
+                if (wrapper != null && !((Collection<?>) value).isEmpty()) {
                     out.writeEndElement();
                 }
             } else if (value != null) {

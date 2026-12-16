@@ -13,12 +13,15 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
@@ -27,11 +30,20 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
 
+import org.eclipse.daanse.xmla.model.empty.Emptyresult;
 import org.eclipse.daanse.xmla.model.exception.ErrorType;
 import org.eclipse.daanse.xmla.model.exception.XmlaExceptionFactory;
 import org.eclipse.daanse.xmla.model.exception.Messages;
 import org.eclipse.daanse.xmla.model.exception.XmlaExceptionPackage;
+import org.eclipse.daanse.xmla.model.mddataset.MdDatasetPackage;
+import org.eclipse.daanse.xmla.model.multipleresults.Results;
+import org.eclipse.daanse.xmla.model.xmla.Command;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
+import org.eclipse.daanse.xmla.model.xmla.PropertyList;
+import org.eclipse.daanse.xmla.model.xmla.RowsetCell;
+import org.eclipse.daanse.xmla.model.xmla.RowsetColumn;
+import org.eclipse.daanse.xmla.model.xmla.RowsetResult;
+import org.eclipse.daanse.xmla.model.xmla.RowsetRow;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -87,15 +99,15 @@ public final class XmlaMessageCodec {
      * it holds elements). A column a row repeats has its values joined by a line feed; a column the row leaves out is
      * missing, an empty one is the empty string.
      */
-    public static List<java.util.Map<String, String>> readDiscoverRows(InputStream source) throws XMLStreamException {
-        javax.xml.stream.XMLInputFactory factory = javax.xml.stream.XMLInputFactory.newFactory();
-        factory.setProperty(javax.xml.stream.XMLInputFactory.SUPPORT_DTD, false);
-        factory.setProperty(javax.xml.stream.XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
-        javax.xml.stream.XMLStreamReader in = factory.createXMLStreamReader(source);
-        List<java.util.Map<String, String>> rows = new java.util.ArrayList<>();
+    public static List<Map<String, String>> readDiscoverRows(InputStream source) throws XMLStreamException {
+        XMLInputFactory factory = XMLInputFactory.newFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        XMLStreamReader in = factory.createXMLStreamReader(source);
+        List<Map<String, String>> rows = new ArrayList<>();
         try {
             while (in.hasNext()) {
-                if (in.next() == javax.xml.stream.XMLStreamConstants.START_ELEMENT
+                if (in.next() == XMLStreamConstants.START_ELEMENT
                         && "row".equals(in.getLocalName())) {
                     rows.add(row(in));
                 }
@@ -106,25 +118,25 @@ public final class XmlaMessageCodec {
         return rows;
     }
 
-    private static java.util.Map<String, String> row(javax.xml.stream.XMLStreamReader in) throws XMLStreamException {
-        java.util.Map<String, String> row = new java.util.LinkedHashMap<>();
+    private static Map<String, String> row(XMLStreamReader in) throws XMLStreamException {
+        Map<String, String> row = new LinkedHashMap<>();
         while (in.hasNext()) {
             int event = in.next();
-            if (event == javax.xml.stream.XMLStreamConstants.END_ELEMENT) {
+            if (event == XMLStreamConstants.END_ELEMENT) {
                 return row;
             }
-            if (event == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+            if (event == XMLStreamConstants.START_ELEMENT) {
                 String column = in.getLocalName();
                 StringBuilder text = new StringBuilder();
                 int depth = 1;
                 while (depth > 0 && in.hasNext()) {
                     int inner = in.next();
-                    if (inner == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+                    if (inner == XMLStreamConstants.START_ELEMENT) {
                         depth++;
-                    } else if (inner == javax.xml.stream.XMLStreamConstants.END_ELEMENT) {
+                    } else if (inner == XMLStreamConstants.END_ELEMENT) {
                         depth--;
-                    } else if (inner == javax.xml.stream.XMLStreamConstants.CHARACTERS
-                            || inner == javax.xml.stream.XMLStreamConstants.CDATA) {
+                    } else if (inner == XMLStreamConstants.CHARACTERS
+                            || inner == XMLStreamConstants.CDATA) {
                         text.append(in.getText());
                     }
                 }
@@ -138,8 +150,8 @@ public final class XmlaMessageCodec {
      * Writes an Execute request: the envelope, then the command and its properties.
      */
     public static void writeExecuteRequest(OutputStream target, List<EObject> headers,
-            org.eclipse.daanse.xmla.model.xmla.Command command,
-            org.eclipse.daanse.xmla.model.xmla.PropertyList properties) throws XMLStreamException {
+            Command command,
+            PropertyList properties) throws XMLStreamException {
         XMLStreamWriter out = OUTPUT.createXMLStreamWriter(target, StandardCharsets.UTF_8.name());
         SoapEnvelopeWriter.write(out, headers, new SoapEnvelopeWriter.BodyWriter() {
             @Override
@@ -203,10 +215,10 @@ public final class XmlaMessageCodec {
             } else if ("root".equals(name) && payload == null) {
                 if (XmlaNamespaces.MDDATASET.equals(namespace)) {
                     payload = reader.read(in,
-                            org.eclipse.daanse.xmla.model.mddataset.MdDatasetPackage.eINSTANCE.getMdDataset());
+                            MdDatasetPackage.eINSTANCE.getMdDataset());
                 } else if (XmlaNamespaces.ROWSET.equals(namespace)) {
                     payload = reader.read(in,
-                            org.eclipse.daanse.xmla.model.mddataset.MdDatasetPackage.eINSTANCE.getRowSet());
+                            MdDatasetPackage.eINSTANCE.getRowSet());
                 }
                 // The empty namespace: nothing to read, and <Messages> may still follow inside.
             }
@@ -370,7 +382,7 @@ public final class XmlaMessageCodec {
         out.flush();
         try {
             target.flush();
-        } catch (java.io.IOException gone) {
+        } catch (IOException gone) {
             throw new XMLStreamException("the client is gone", gone);
         }
     }
@@ -413,9 +425,9 @@ public final class XmlaMessageCodec {
             // answers a dataset or a rowset depending on the Format property.
             if (result == null) {
                 writeEmptyResult(body, messages);
-            } else if (result instanceof org.eclipse.daanse.xmla.model.xmla.RowsetResult rowset) {
+            } else if (result instanceof RowsetResult rowset) {
                 writeRowsetResult(body, rowset, messages);
-            } else if (result instanceof org.eclipse.daanse.xmla.model.multipleresults.Results results) {
+            } else if (result instanceof Results results) {
                 writeBatchResults(body, results);
             } else {
                 body.setDefaultNamespace(XmlaNamespaces.MDDATASET);
@@ -470,7 +482,7 @@ public final class XmlaMessageCodec {
      * and a nested rowset's cells are written directly inside the column element,
      * Restrictions-style ([MS-SSAS] 2.2.4.1.3.1.1).
      */
-    private static void writeRowsetResult(XMLStreamWriter out, org.eclipse.daanse.xmla.model.xmla.RowsetResult rowset,
+    private static void writeRowsetResult(XMLStreamWriter out, RowsetResult rowset,
             EObject messages) throws XMLStreamException {
         out.setDefaultNamespace(XmlaNamespaces.ROWSET);
         out.writeStartElement(XmlaNamespaces.ROWSET, "root");
@@ -483,15 +495,15 @@ public final class XmlaMessageCodec {
         out.writeNamespace(XmlaNamespaces.EXCEPTION_PREFIX, XmlaNamespaces.EXCEPTION);
 
         if (rowset.isSchemaIncluded()) {
-            List<RowsetSchemaWriter.Column> columns = new java.util.ArrayList<>();
-            for (org.eclipse.daanse.xmla.model.xmla.RowsetColumn column : rowset.getColumns()) {
+            List<RowsetSchemaWriter.Column> columns = new ArrayList<>();
+            for (RowsetColumn column : rowset.getColumns()) {
                 columns.add(new RowsetSchemaWriter.Column(column.getField(), column.getName(), column.getXsdType()));
             }
             RowsetSchemaWriter.write(out, columns);
         }
-        for (org.eclipse.daanse.xmla.model.xmla.RowsetRow row : rowset.getRows()) {
+        for (RowsetRow row : rowset.getRows()) {
             out.writeStartElement(XmlaNamespaces.ROWSET, "row");
-            for (org.eclipse.daanse.xmla.model.xmla.RowsetCell cell : row.getCells()) {
+            for (RowsetCell cell : row.getCells()) {
                 writeRowsetCell(out, cell);
             }
             out.writeEndElement();
@@ -500,11 +512,11 @@ public final class XmlaMessageCodec {
         out.writeEndElement();
     }
 
-    private static void writeRowsetCell(XMLStreamWriter out, org.eclipse.daanse.xmla.model.xmla.RowsetCell cell)
+    private static void writeRowsetCell(XMLStreamWriter out, RowsetCell cell)
             throws XMLStreamException {
         out.writeStartElement(XmlaNamespaces.ROWSET, cell.getName());
         if (!cell.getCells().isEmpty()) {
-            for (org.eclipse.daanse.xmla.model.xmla.RowsetCell nested : cell.getCells()) {
+            for (RowsetCell nested : cell.getCells()) {
                 writeRowsetCell(out, nested);
             }
         } else if (cell.getValue() != null) {
@@ -520,14 +532,14 @@ public final class XmlaMessageCodec {
      * say — a list cannot carry null.
      */
     private static void writeBatchResults(XMLStreamWriter out,
-            org.eclipse.daanse.xmla.model.multipleresults.Results results) throws XMLStreamException {
+            Results results) throws XMLStreamException {
         out.setDefaultNamespace(XmlaNamespaces.MULTIPLE_RESULTS);
         out.writeStartElement(XmlaNamespaces.MULTIPLE_RESULTS, "results");
         out.writeDefaultNamespace(XmlaNamespaces.MULTIPLE_RESULTS);
         for (EObject entry : results.getResults()) {
-            if (entry instanceof org.eclipse.daanse.xmla.model.empty.Emptyresult) {
+            if (entry instanceof Emptyresult) {
                 writeEmptyResult(out, null);
-            } else if (entry instanceof org.eclipse.daanse.xmla.model.xmla.RowsetResult rowset) {
+            } else if (entry instanceof RowsetResult rowset) {
                 writeRowsetResult(out, rowset, null);
             } else {
                 out.setDefaultNamespace(XmlaNamespaces.MDDATASET);

@@ -13,6 +13,7 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.util.List;
 import java.util.Map;
 
 import javax.xml.stream.XMLStreamException;
@@ -220,7 +221,7 @@ public final class RowsetSchemaWriter {
      * row class exists. Every column is optional: an absent element is how the
      * rowset says NULL.
      */
-    public static void write(XMLStreamWriter out, java.util.List<Column> columns) throws XMLStreamException {
+    public static void write(XMLStreamWriter out, List<Column> columns) throws XMLStreamException {
         out.writeStartElement(XmlaNamespaces.XSD_PREFIX, "schema", XmlaNamespaces.XSD);
         out.writeNamespace(XmlaNamespaces.XSD_PREFIX, XmlaNamespaces.XSD);
         out.writeNamespace(XmlaNamespaces.SQL_PREFIX, XmlaNamespaces.SQL);

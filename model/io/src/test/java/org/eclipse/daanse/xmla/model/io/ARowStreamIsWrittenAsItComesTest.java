@@ -19,6 +19,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -123,7 +125,7 @@ class ARowStreamIsWrittenAsItComesTest {
         assertThat(target.seen.getLast()).as("the row is out before the next one comes")
                 .contains("<row><a>10</a><b>6</b><c>SELECT {[Measures].DefaultMember} ON 0 FROM [Sales]</c></row>");
 
-        java.util.ArrayList<Object> withoutDuration = new java.util.ArrayList<>(java.util.Arrays.asList(10, null, "x"));
+        ArrayList<Object> withoutDuration = new ArrayList<>(Arrays.asList(10, null, "x"));
         handover.put(withoutDuration);
         handover.put(List.of());
         writer.join(TimeUnit.SECONDS.toMillis(10));

@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -121,7 +122,7 @@ class GuidCatalogTest {
         Map<String, List<String>> byGuid = new LinkedHashMap<>();
         for (Map.Entry<String, EClass> rowset : rowsets().entrySet()) {
             RowsetCatalog.guidOf(rowset.getValue()).ifPresent(
-                    guid -> byGuid.computeIfAbsent(guid.toUpperCase(java.util.Locale.ROOT), any -> new ArrayList<>())
+                    guid -> byGuid.computeIfAbsent(guid.toUpperCase(Locale.ROOT), any -> new ArrayList<>())
                             .add(rowset.getKey()));
         }
 

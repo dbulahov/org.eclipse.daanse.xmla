@@ -15,9 +15,15 @@ package org.eclipse.daanse.xmla.server.adapter.emf;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLOutputFactory;
@@ -34,6 +40,7 @@ import org.eclipse.daanse.xmla.model.io.EcoreXmlWriter;
 import org.eclipse.daanse.xmla.model.io.ExecuteRequestReader;
 import org.eclipse.daanse.xmla.model.io.RestrictionsGuard;
 import org.eclipse.daanse.xmla.model.io.RowsetCatalog;
+import org.eclipse.daanse.xmla.model.io.RowsetSchemaWriter;
 import org.eclipse.daanse.xmla.model.io.SoapEnvelopeReader;
 import org.eclipse.daanse.xmla.model.io.SoapEnvelopeWriter;
 import org.eclipse.daanse.xmla.model.io.SoapFaultWriter;
@@ -41,6 +48,7 @@ import org.eclipse.daanse.xmla.model.io.UnknownCommandException;
 import org.eclipse.daanse.xmla.model.io.UnknownRequestTypeException;
 import org.eclipse.daanse.xmla.model.io.XmlaMessageCodec;
 import org.eclipse.daanse.xmla.model.io.XmlaNamespaces;
+import org.eclipse.daanse.xmla.model.io.XmlaParseException;
 import org.eclipse.daanse.xmla.model.soap.BeginSessionHeader;
 import org.eclipse.daanse.xmla.model.soap.EndSessionHeader;
 import org.eclipse.daanse.xmla.model.soap.ProtocolCapabilitiesHeader;
@@ -49,15 +57,24 @@ import org.eclipse.daanse.xmla.model.soap.SoapFactory;
 import org.eclipse.daanse.xmla.model.soap.UnknownHeader;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
 import org.eclipse.daanse.xmla.model.xmla.Execute;
+import org.eclipse.daanse.xmla.model.xmla.Properties;
+import org.eclipse.daanse.xmla.model.xmla.PropertyList;
+import org.eclipse.daanse.xmla.model.xmla.RestrictionEntry;
+import org.eclipse.daanse.xmla.model.xmla.Statement;
 import org.eclipse.daanse.xmla.api.AuthenticationRequiredException;
+import org.eclipse.daanse.xmla.api.RowStream;
+import org.eclipse.daanse.xmla.api.XmlaCommandFailedException;
 import org.eclipse.daanse.xmla.api.XmlaConnector;
+import org.eclipse.daanse.xmla.api.XmlaRefusedException;
 import org.eclipse.daanse.xmla.api.XmlaRequest;
 import org.eclipse.daanse.xmla.api.XmlaSessionHandler;
+import org.eclipse.daanse.xmla.api.XmlaSessionRequest;
 import org.eclipse.daanse.xmla.api.auth.AuthenticatedIdentity;
 import org.eclipse.daanse.xmla.api.auth.InbandAuthenticator;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
+import org.eclipse.emf.ecore.util.ExtendedMetaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -182,10 +199,10 @@ public class EmfXmlaAdapter {
         private XmlaRequest served;
         private String method;
         private String requestType;
-        private java.util.Map<String, String> restrictions;
-        private org.eclipse.daanse.xmla.model.xmla.PropertyList properties;
+        private Map<String, String> restrictions;
+        private PropertyList properties;
         private String commandText;
-        private java.time.Instant startedAt;
+        private Instant startedAt;
         private boolean failed;
         private Long errorCode;
         private String error;
@@ -196,7 +213,7 @@ public class EmfXmlaAdapter {
 
         /** What the request asks, as soon as it could be read. */
         private void begin(XmlaRequest request, String method, String requestType,
-                java.util.Map<String, String> restrictions, org.eclipse.daanse.xmla.model.xmla.Properties properties,
+                Map<String, String> restrictions, Properties properties,
                 String commandText) {
             this.served = request;
             this.method = method;
@@ -204,7 +221,7 @@ public class EmfXmlaAdapter {
             this.restrictions = restrictions;
             this.properties = properties == null ? null : properties.getPropertyList();
             this.commandText = commandText;
-            this.startedAt = java.time.Instant.now();
+            this.startedAt = Instant.now();
         }
 
         /** The request was answered with an error, with its number where it has one. */
@@ -220,11 +237,11 @@ public class EmfXmlaAdapter {
                 return;
             }
             sessions.session(served.sessionId())
-                    .ifPresent(session -> session.served(new org.eclipse.daanse.xmla.api.XmlaSessionRequest(0, method,
+                    .ifPresent(session -> session.served(new XmlaSessionRequest(0, method,
                             requestType, properties == null ? null : properties.getCatalog(), restrictions,
                             answerProperties(properties),
                             properties == null ? null : properties.getDbpropMsmdRequestID(),
-                            commandText, startedAt, java.time.Instant.now(), failed ? errorCode : null,
+                            commandText, startedAt, Instant.now(), failed ? errorCode : null,
                             failed ? error : null)));
         }
     }
@@ -233,19 +250,19 @@ public class EmfXmlaAdapter {
      * The properties a request keeps in its session: those that change what the answer holds or how it is written.
      * The rest (timeouts, client names, the request id itself, which is kept apart) say nothing about the answer.
      */
-    private static final java.util.Set<String> ANSWER_PROPERTIES = java.util.Set.of("AxisFormat", "Content", "Cube",
+    private static final Set<String> ANSWER_PROPERTIES = Set.of("AxisFormat", "Content", "Cube",
             "DbpropMsmdOptimizeResponse", "EffectiveRoles", "EffectiveUserName", "Format", "LocaleIdentifier",
             "MaximumRows", "MdxMissingMemberMode", "Roles");
 
     /** The properties of {@link #ANSWER_PROPERTIES} a request set, in the order of the model. */
-    private static java.util.Map<String, String> answerProperties(
-            org.eclipse.daanse.xmla.model.xmla.PropertyList properties) {
-        java.util.Map<String, String> kept = new java.util.LinkedHashMap<>();
+    private static Map<String, String> answerProperties(
+            PropertyList properties) {
+        Map<String, String> kept = new LinkedHashMap<>();
         if (properties == null) {
             return kept;
         }
         for (EStructuralFeature feature : properties.eClass().getEAllStructuralFeatures()) {
-            String name = org.eclipse.emf.ecore.util.ExtendedMetaData.INSTANCE.getName(feature);
+            String name = ExtendedMetaData.INSTANCE.getName(feature);
             if (ANSWER_PROPERTIES.contains(name) && properties.eIsSet(feature) && !feature.isMany()) {
                 kept.put(name, String.valueOf(properties.eGet(feature)));
             }
@@ -254,10 +271,10 @@ public class EmfXmlaAdapter {
     }
 
     /** The restrictions of a Discover, in the order the request lists them. */
-    private static java.util.Map<String, String> restrictionsOf(Discover discover) {
-        java.util.Map<String, String> restrictions = new java.util.LinkedHashMap<>();
+    private static Map<String, String> restrictionsOf(Discover discover) {
+        Map<String, String> restrictions = new LinkedHashMap<>();
         if (discover.getRestrictions() != null) {
-            for (org.eclipse.daanse.xmla.model.xmla.RestrictionEntry entry : discover.getRestrictions()
+            for (RestrictionEntry entry : discover.getRestrictions()
                     .getRestrictionList()) {
                 restrictions.put(entry.getName(), entry.getValue());
             }
@@ -286,7 +303,7 @@ public class EmfXmlaAdapter {
         XmlaRequest request;
         try {
             request = restoreIdentity(applySessionHeaders(envelope.headers(), exchange));
-        } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+        } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
         }
@@ -352,10 +369,10 @@ public class EmfXmlaAdapter {
         try {
             discover = DiscoverRequestReader.read(envelope.cursor());
         } catch (UnknownRequestTypeException unknown) {
-            exchange.begin(request, "Discover", unknown.requestType(), java.util.Map.of(), null, null);
+            exchange.begin(request, "Discover", unknown.requestType(), Map.of(), null, null);
             writeRefusal(exchange, target, unknown.line() < 1 || unknown.column() < 1
-                    ? org.eclipse.daanse.xmla.api.XmlaRefusedException.unknownRequestType(unknown.requestType())
-                    : org.eclipse.daanse.xmla.api.XmlaRefusedException.unknownRequestType(unknown.requestType(),
+                    ? XmlaRefusedException.unknownRequestType(unknown.requestType())
+                    : XmlaRefusedException.unknownRequestType(unknown.requestType(),
                             unknown.line(), unknown.column()));
             return false;
         }
@@ -368,7 +385,7 @@ public class EmfXmlaAdapter {
         try {
             checkContent(discover.getProperties());
             checkFormat(discover.getProperties());
-        } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+        } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
         }
@@ -387,21 +404,21 @@ public class EmfXmlaAdapter {
             // happen while they agree; the alternative is writing rows against a null
             // EClass.
             writeRefusal(exchange, target,
-                    org.eclipse.daanse.xmla.api.XmlaRefusedException.unknownRequestType(requestType));
+                    XmlaRefusedException.unknownRequestType(requestType));
             return false;
         }
 
         List<EObject> rows;
         try {
             rows = connector.discover(discover, request);
-        } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+        } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
-        } catch (org.eclipse.daanse.xmla.api.XmlaCommandFailedException failed) {
+        } catch (XmlaCommandFailedException failed) {
             LOGGER.debug("answering with an in-band error", failed);
             exchange.failed(failed.errorCode(), failed.getMessage());
             XmlaMessageCodec.writeDiscoverResponse(target, responseHeaders(request, envelope.headers()),
-                    rowEClass.get(), java.util.Collections.emptyIterator(), messagesOf(failed));
+                    rowEClass.get(), Collections.emptyIterator(), messagesOf(failed));
             return true;
         }
         if (rows == null) {
@@ -414,7 +431,7 @@ public class EmfXmlaAdapter {
             // serves gets that announced, and the whole model is the fallback rather
             // than the goal - a rowset announced and then refused is a promise broken
             // on the next request.
-            java.util.Set<String> served = connector.served();
+            Set<String> served = connector.served();
             rows = served.isEmpty() ? RowsetCatalog.schemaRowsets() : RowsetCatalog.schemaRowsets(served);
         }
         if ("DISCOVER_DATASOURCES".equals(requestType)) {
@@ -427,17 +444,17 @@ public class EmfXmlaAdapter {
     }
 
     /** The values of Content, [MS-SSAS] 3.1.4.2.2.1.2.1, as Analysis Services takes them: in any case. */
-    private static final java.util.Set<String> CONTENT_VALUES = java.util.Set.of("none", "schema", "data",
+    private static final Set<String> CONTENT_VALUES = Set.of("none", "schema", "data",
             "schemadata", "metadata");
 
     /** Refuses a Content the property does not take, before any connector sees the request. */
-    static void checkContent(org.eclipse.daanse.xmla.model.xmla.Properties properties) {
+    static void checkContent(Properties properties) {
         if (properties == null || properties.getPropertyList() == null) {
             return;
         }
         String content = properties.getPropertyList().getContent();
-        if (content != null && !CONTENT_VALUES.contains(content.toLowerCase(java.util.Locale.ROOT))) {
-            throw org.eclipse.daanse.xmla.api.XmlaRefusedException.invalidPropertyValue("Content", content);
+        if (content != null && !CONTENT_VALUES.contains(content.toLowerCase(Locale.ROOT))) {
+            throw XmlaRefusedException.invalidPropertyValue("Content", content);
         }
     }
 
@@ -445,17 +462,17 @@ public class EmfXmlaAdapter {
      * The values of Format, [MS-SSAS] 3.1.4.2.2.1.2.1. Taken in any case here: Analysis Services refuses a value it
      * does not know, and nothing showed how it takes another case of a known one.
      */
-    private static final java.util.Set<String> FORMAT_VALUES = java.util.Set.of("tabular", "multidimensional",
+    private static final Set<String> FORMAT_VALUES = Set.of("tabular", "multidimensional",
             "native");
 
     /** Refuses a Format the property does not take, before any connector sees the request. */
-    static void checkFormat(org.eclipse.daanse.xmla.model.xmla.Properties properties) {
+    static void checkFormat(Properties properties) {
         if (properties == null || properties.getPropertyList() == null) {
             return;
         }
         String format = properties.getPropertyList().getFormat();
-        if (format != null && !FORMAT_VALUES.contains(format.toLowerCase(java.util.Locale.ROOT))) {
-            throw org.eclipse.daanse.xmla.api.XmlaRefusedException.invalidPropertyValue("Format", format);
+        if (format != null && !FORMAT_VALUES.contains(format.toLowerCase(Locale.ROOT))) {
+            throw XmlaRefusedException.invalidPropertyValue("Format", format);
         }
     }
 
@@ -491,20 +508,20 @@ public class EmfXmlaAdapter {
         try {
             execute = ExecuteRequestReader.read(envelope.cursor());
         } catch (UnknownCommandException unknown) {
-            exchange.begin(request, "Execute", null, java.util.Map.of(), null, null);
+            exchange.begin(request, "Execute", null, Map.of(), null, null);
             writeFault(exchange, target, SoapFaultWriter.Kind.CLIENT, unknown.getMessage(), null);
             return false;
-        } catch (org.eclipse.daanse.xmla.model.io.XmlaParseException unparsable) {
-            exchange.begin(request, "Execute", null, java.util.Map.of(), null, null);
+        } catch (XmlaParseException unparsable) {
+            exchange.begin(request, "Execute", null, Map.of(), null, null);
             // a command that will not parse, in the number and words Analysis Services refuses it with
             writeFault(exchange, target, SoapFaultWriter.Kind.CLIENT, unparsable.getMessage(), unparsable.errorCode());
             return false;
         }
 
         EObject command = execute.getCommand();
-        exchange.begin(request, "Execute", command == null ? null : command.eClass().getName(), java.util.Map.of(),
+        exchange.begin(request, "Execute", command == null ? null : command.eClass().getName(), Map.of(),
                 execute.getProperties(),
-                command instanceof org.eclipse.daanse.xmla.model.xmla.Statement statement ? statement.getStatement()
+                command instanceof Statement statement ? statement.getStatement()
                         : null);
         if (!policy.allowsExecute(!request.isAuthenticated())) {
             throw new AuthenticationRequiredException("commands are not run anonymously");
@@ -512,7 +529,7 @@ public class EmfXmlaAdapter {
         try {
             checkContent(execute.getProperties());
             checkFormat(execute.getProperties());
-        } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+        } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
         }
@@ -520,10 +537,10 @@ public class EmfXmlaAdapter {
         EObject result;
         try {
             result = connector.execute(execute, request);
-        } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+        } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
-        } catch (org.eclipse.daanse.xmla.api.XmlaCommandFailedException failed) {
+        } catch (XmlaCommandFailedException failed) {
             // Ran and failed, and the session lives: the answer is a result root
             // carrying the error, not a fault that would end the conversation.
             LOGGER.debug("answering with an in-band error", failed);
@@ -532,7 +549,7 @@ public class EmfXmlaAdapter {
                     messagesOf(failed));
             return true;
         }
-        if (result instanceof org.eclipse.daanse.xmla.api.RowStream stream) {
+        if (result instanceof RowStream stream) {
             writeStream(target, responseHeaders(request, envelope.headers()), stream);
             return true;
         }
@@ -546,9 +563,9 @@ public class EmfXmlaAdapter {
      * either way, which ends what it reads from.
      */
     private static void writeStream(OutputStream target, List<EObject> headers,
-            org.eclipse.daanse.xmla.api.RowStream stream) {
-        List<org.eclipse.daanse.xmla.model.io.RowsetSchemaWriter.Column> columns = stream.columns().stream()
-                .map(column -> new org.eclipse.daanse.xmla.model.io.RowsetSchemaWriter.Column(column.field(),
+            RowStream stream) {
+        List<RowsetSchemaWriter.Column> columns = stream.columns().stream()
+                .map(column -> new RowsetSchemaWriter.Column(column.field(),
                         column.name(), column.xsdType()))
                 .toList();
         try {
@@ -561,14 +578,14 @@ public class EmfXmlaAdapter {
     }
 
     /** The {@code <Messages>} a failed-but-answered command is reported with. */
-    private static EObject messagesOf(org.eclipse.daanse.xmla.api.XmlaCommandFailedException failed) {
+    private static EObject messagesOf(XmlaCommandFailedException failed) {
         return XmlaMessageCodec.errorMessages(failed.errorCode(), failed.description(), failed.source(),
                 failed.helpFile());
     }
 
     /** A connector's deliberate refusal becomes the SOAP fault it means. */
-    private static SoapFaultWriter.Kind faultKindOf(org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
-        return refused.side() == org.eclipse.daanse.xmla.api.XmlaRefusedException.Side.SERVER
+    private static SoapFaultWriter.Kind faultKindOf(XmlaRefusedException refused) {
+        return refused.side() == XmlaRefusedException.Side.SERVER
                 ? SoapFaultWriter.Kind.SERVER
                 : SoapFaultWriter.Kind.CLIENT;
     }
@@ -618,7 +635,7 @@ public class EmfXmlaAdapter {
         } else if (outcome instanceof InbandAuthenticator.Result.Done done) {
             try {
                 sessions.bindIdentity(request.sessionId(), done.identity());
-            } catch (org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+            } catch (XmlaRefusedException refused) {
                 // A caller running the handshake against a session that is gone or is
                 // somebody else's.
                 writeFault(exchange, target, faultKindOf(refused), refused.getMessage(),
@@ -667,7 +684,7 @@ public class EmfXmlaAdapter {
 
     /** A refusal as a fault: every error it carries, its code the last one's. */
     private void writeRefusal(Exchange exchange, OutputStream target,
-            org.eclipse.daanse.xmla.api.XmlaRefusedException refused) {
+            XmlaRefusedException refused) {
         exchange.failed(refused.errorCode(), refused.getMessage());
         List<SoapFaultWriter.Entry> errors = refused.errors().stream()
                 .map(error -> new SoapFaultWriter.Entry(error.code(), error.description())).toList();
@@ -712,13 +729,13 @@ public class EmfXmlaAdapter {
             if (header instanceof SessionHeader sessionHeader) {
                 String sessionId = sessionHeader.getSessionId();
                 if (!sessions.checkSession(sessionId, request)) {
-                    throw org.eclipse.daanse.xmla.api.XmlaRefusedException.invalidSession(sessionId);
+                    throw XmlaRefusedException.invalidSession(sessionId);
                 }
                 request = request.withSession(sessionId);
             } else if (header instanceof EndSessionHeader endSessionHeader) {
                 String sessionId = endSessionHeader.getSessionId();
                 if (!sessions.checkSession(sessionId, request)) {
-                    throw org.eclipse.daanse.xmla.api.XmlaRefusedException.invalidSession(sessionId);
+                    throw XmlaRefusedException.invalidSession(sessionId);
                 }
                 // Noted, not done: a caller who is then refused must still find the session
                 // there on the retry. A client that waits for a 401 before it sends
@@ -732,7 +749,7 @@ public class EmfXmlaAdapter {
         }
         if (beginRequested && request.sessionId() == null) {
             String opened = sessions.beginSession(request)
-                    .orElseThrow(org.eclipse.daanse.xmla.api.XmlaRefusedException::sessionNotOpened);
+                    .orElseThrow(XmlaRefusedException::sessionNotOpened);
             exchange.minted = opened;
             request = request.withSession(opened);
         }

@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -115,10 +116,10 @@ class EveryRequestIsRecordedInItsSessionTest {
         assertThat(kept.method()).as("the method").isEqualTo("Discover");
         assertThat(kept.requestType()).as("the request type").isEqualTo("MDSCHEMA_CUBES");
         assertThat(kept.restrictions()).as("the restrictions in the order sent").containsExactly(
-                java.util.Map.entry("CATALOG_NAME", "Shop"), java.util.Map.entry("CUBE_NAME", "Sales"));
+                Map.entry("CATALOG_NAME", "Shop"), Map.entry("CUBE_NAME", "Sales"));
         assertThat(kept.catalog()).as("the Catalog property").isEqualTo("Shop");
         assertThat(kept.properties()).as("the properties that change an answer, and no other")
-                .containsExactly(java.util.Map.entry("Format", "Tabular"));
+                .containsExactly(Map.entry("Format", "Tabular"));
         assertThat(kept.requestId()).as("the client's request id").isEqualTo("call-7");
         assertThat(kept.succeeded()).as("answered without an error").isTrue();
         assertThat(kept.endedAt()).as("it ended when or after it started").isAfterOrEqualTo(kept.startedAt());
@@ -142,7 +143,7 @@ class EveryRequestIsRecordedInItsSessionTest {
         assertThat(kept.requestType()).as("the command").isEqualTo("Statement");
         assertThat(kept.commandText()).as("the statement").isEqualTo("SELECT FROM [Sales]");
         assertThat(kept.properties()).as("the properties that change an answer")
-                .containsExactly(java.util.Map.entry("Content", "SchemaData"));
+                .containsExactly(Map.entry("Content", "SchemaData"));
         assertThat(kept.restrictions()).as("an Execute has no restrictions").isEmpty();
     }
 

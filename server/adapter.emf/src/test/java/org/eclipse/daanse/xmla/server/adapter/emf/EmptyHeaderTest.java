@@ -20,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.eclipse.daanse.xmla.api.SimpleSessionHandler;
 import org.eclipse.daanse.xmla.api.XmlaConnector;
 import org.eclipse.daanse.xmla.api.XmlaRequest;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
@@ -61,7 +62,7 @@ class EmptyHeaderTest {
             </Execute></soap:Body></soap:Envelope>""";
 
     /** A session handler, because only a session puts a header in an answer. */
-    private static final class Sessions extends org.eclipse.daanse.xmla.api.SimpleSessionHandler {
+    private static final class Sessions extends SimpleSessionHandler {
     }
 
     private static String send(String message) {

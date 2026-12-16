@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.daanse.xmla.api.XmlaRequest;
 import org.eclipse.daanse.xmla.api.auth.AuthenticatedIdentity;
@@ -124,10 +125,10 @@ class BasicAuthenticatorTest {
     void aRememberedLoginIsCheckedAgainWhenItsTimeIsOver() {
         String login = credentials("alice", PASSWORD, StandardCharsets.UTF_8);
         authenticator.authenticate(with(login));
-        now += java.util.concurrent.TimeUnit.SECONDS.toNanos(299);
+        now += TimeUnit.SECONDS.toNanos(299);
         authenticator.authenticate(with(login));
         assertThat(checks).as("within the time").isEqualTo(1);
-        now += java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+        now += TimeUnit.SECONDS.toNanos(2);
         authenticator.authenticate(with(login));
         assertThat(checks).as("after it").isEqualTo(2);
     }

@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,7 +57,7 @@ class SessionHeaderTest {
     private static final class Sessions extends SimpleSessionHandler {
 
         private int opened;
-        private final List<String> ended = new java.util.ArrayList<>();
+        private final List<String> ended = new ArrayList<>();
 
         @Override
         protected void onBeginSession(String sessionId, XmlaRequest request) {

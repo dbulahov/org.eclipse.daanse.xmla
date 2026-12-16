@@ -16,6 +16,7 @@ package org.eclipse.daanse.xmla.model.io;
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
@@ -100,14 +101,14 @@ public final class SoapFaultReader {
     }
 
     /** An {@code ErrorCode}, written as the unsigned decimal number Analysis Services writes. */
-    private static java.util.Optional<Long> number(String text) {
+    private static Optional<Long> number(String text) {
         if (text == null || text.isBlank()) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         try {
-            return java.util.Optional.of(Long.parseLong(text.strip()));
+            return Optional.of(Long.parseLong(text.strip()));
         } catch (NumberFormatException notANumber) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
     }
 }

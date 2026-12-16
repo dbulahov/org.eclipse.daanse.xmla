@@ -13,7 +13,10 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -93,15 +96,15 @@ public final class Lexical {
         if (value instanceof LocalDateTime timestamp) {
             return of(timestamp);
         }
-        if (value instanceof java.sql.Timestamp timestamp) {
+        if (value instanceof Timestamp timestamp) {
             return of(timestamp.toLocalDateTime());
         }
-        if (value instanceof java.time.OffsetDateTime timestamp) {
+        if (value instanceof OffsetDateTime timestamp) {
             // XMLA carries no offset, and the column list a client converts to local time
             // is written in UTC, so that is what an offset is normalised to.
             return of(timestamp.atZoneSameInstant(ZoneOffset.UTC).toLocalDateTime());
         }
-        if (value instanceof java.time.Instant instant) {
+        if (value instanceof Instant instant) {
             return of(LocalDateTime.ofInstant(instant, ZoneOffset.UTC));
         }
         return null;

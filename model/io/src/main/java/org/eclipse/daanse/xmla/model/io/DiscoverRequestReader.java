@@ -18,6 +18,7 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
+import org.codehaus.stax2.XMLStreamReader2;
 import org.eclipse.daanse.xmla.model.xmla.Discover;
 import org.eclipse.daanse.xmla.model.xmla.PropertyList;
 import org.eclipse.daanse.xmla.model.xmla.RequestTypeEnum;
@@ -90,7 +91,7 @@ public final class DiscoverRequestReader {
      * character, one before the end.
      */
     private static Location endOf(XMLStreamReader in) {
-        if (in instanceof org.codehaus.stax2.XMLStreamReader2 told) {
+        if (in instanceof XMLStreamReader2 told) {
             try {
                 return told.getLocationInfo().getEndLocation();
             } catch (XMLStreamException unknown) {

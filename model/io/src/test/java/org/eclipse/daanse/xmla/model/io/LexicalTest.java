@@ -15,7 +15,9 @@ package org.eclipse.daanse.xmla.model.io;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
@@ -52,7 +54,7 @@ class LexicalTest {
     /** A JDBC driver hands back a Timestamp, whose toString uses a space. */
     @Test
     void aSqlTimestampIsNotWrittenWithASpace() {
-        java.sql.Timestamp timestamp = java.sql.Timestamp.valueOf(LocalDateTime.of(2026, 8, 15, 0, 0));
+        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.of(2026, 8, 15, 0, 0));
 
         assertThat(timestamp.toString()).contains(" ");
         assertThat(Lexical.of((Object) timestamp)).isEqualTo("2026-08-15T00:00:00");
@@ -61,7 +63,7 @@ class LexicalTest {
     /** XMLA carries no offset, so one is normalised to UTC rather than dropped. */
     @Test
     void anOffsetIsNormalisedToUtc() {
-        java.time.OffsetDateTime berlin = LocalDateTime.of(2026, 8, 15, 14, 35, 29).atOffset(ZoneOffset.ofHours(2));
+        OffsetDateTime berlin = LocalDateTime.of(2026, 8, 15, 14, 35, 29).atOffset(ZoneOffset.ofHours(2));
 
         assertThat(Lexical.of((Object) berlin)).isEqualTo("2026-08-15T12:35:29");
     }

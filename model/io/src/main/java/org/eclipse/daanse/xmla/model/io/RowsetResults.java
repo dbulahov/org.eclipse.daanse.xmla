@@ -13,11 +13,13 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -36,7 +38,6 @@ import org.eclipse.emf.ecore.EDataType;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.ecore.EStructuralFeature;
-import org.eclipse.emf.ecore.util.EcoreUtil;
 
 /**
  * Tabular answers, rendered on the wire's side of the fence.
@@ -130,7 +131,7 @@ public final class RowsetResults {
      * ORDER BY, the way the WHERE comparison orders: numeric when both values are
      * numbers, lexicographic otherwise; an absent value sorts first; DESC inverts.
      */
-    private static java.util.Comparator<EObject> orderComparator(List<? extends OrderByItem> orderBy) {
+    private static Comparator<EObject> orderComparator(List<? extends OrderByItem> orderBy) {
         return (left, right) -> {
             for (OrderByItem item : orderBy) {
                 String a = columnValue(left, item.column());
@@ -155,7 +156,7 @@ public final class RowsetResults {
             return 1;
         }
         try {
-            return new java.math.BigDecimal(left).compareTo(new java.math.BigDecimal(right));
+            return new BigDecimal(left).compareTo(new BigDecimal(right));
         } catch (NumberFormatException notNumeric) {
             return left.compareTo(right);
         }

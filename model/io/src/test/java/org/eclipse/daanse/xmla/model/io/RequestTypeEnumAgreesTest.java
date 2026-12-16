@@ -16,6 +16,7 @@ package org.eclipse.daanse.xmla.model.io;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import org.eclipse.daanse.xmla.model.xmla.RequestTypeEnum;
@@ -42,7 +43,7 @@ class RequestTypeEnumAgreesTest {
                 .collect(Collectors.toSet());
 
         Set<String> unaskable = RowsetCatalog.requestTypes().stream().filter(name -> !onTheWire.contains(name))
-                .collect(Collectors.toCollection(java.util.TreeSet::new));
+                .collect(Collectors.toCollection(TreeSet::new));
 
         assertThat(unaskable).as("these are modelled, announced in DISCOVER_SCHEMA_ROWSETS, and rejected "
                 + "when a client asks for them, because the request type never parses").isEmpty();

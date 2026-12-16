@@ -13,6 +13,8 @@
  */
 package org.eclipse.daanse.xmla.api;
 
+import java.util.List;
+
 /**
  * A connector refusing a request on purpose, with the words the client should
  * read.
@@ -43,7 +45,7 @@ public class XmlaRefusedException extends RuntimeException {
 
     private final Side side;
 
-    private final java.util.List<Error> errors;
+    private final List<Error> errors;
 
     /** A refusal this server has no Analysis Services number for: the fault then carries no {@code Error} element. */
     public XmlaRefusedException(Side side, String message) {
@@ -62,7 +64,7 @@ public class XmlaRefusedException extends RuntimeException {
     public XmlaRefusedException(Side side, Long errorCode, String message) {
         super(message);
         this.side = side;
-        this.errors = errorCode == null ? java.util.List.of() : java.util.List.of(new Error(errorCode, message));
+        this.errors = errorCode == null ? List.of() : List.of(new Error(errorCode, message));
     }
 
     /**
@@ -72,10 +74,10 @@ public class XmlaRefusedException extends RuntimeException {
      *
      * @param errors at least one
      */
-    public XmlaRefusedException(Side side, java.util.List<Error> errors) {
+    public XmlaRefusedException(Side side, List<Error> errors) {
         super(errors.getLast().description());
         this.side = side;
-        this.errors = java.util.List.copyOf(errors);
+        this.errors = List.copyOf(errors);
     }
 
     /**
@@ -88,7 +90,7 @@ public class XmlaRefusedException extends RuntimeException {
      * vocabulary.
      */
     public static XmlaRefusedException unknownRequestType(String requestType) {
-        return new XmlaRefusedException(Side.CLIENT, java.util.List.of(unknownRequestTypeError(requestType)));
+        return new XmlaRefusedException(Side.CLIENT, List.of(unknownRequestTypeError(requestType)));
     }
 
     /** The number Analysis Services gives a request type it does not recognise. */
@@ -105,7 +107,7 @@ public class XmlaRefusedException extends RuntimeException {
      * @param column the column of its last character, from 1
      */
     public static XmlaRefusedException unknownRequestType(String requestType, int line, int column) {
-        return new XmlaRefusedException(Side.CLIENT, java.util.List.of(unknownRequestTypeError(requestType),
+        return new XmlaRefusedException(Side.CLIENT, List.of(unknownRequestTypeError(requestType),
                 new Error(PARSE_ERROR, "An error occurred while parsing the 'RequestType' element at line " + line
                         + ", column " + column + " ('urn:schemas-microsoft-com:xml-analysis' namespace) under "
                         + "Envelope/Body/Discover/RequestType.")));
@@ -205,7 +207,7 @@ public class XmlaRefusedException extends RuntimeException {
     }
 
     /** The errors of this refusal in the order the fault lists them; none when this server has no number for it. */
-    public java.util.List<Error> errors() {
+    public List<Error> errors() {
         return errors;
     }
 }

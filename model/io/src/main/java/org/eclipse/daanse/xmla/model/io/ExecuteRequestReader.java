@@ -13,6 +13,8 @@
  */
 package org.eclipse.daanse.xmla.model.io;
 
+import java.util.List;
+
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
@@ -20,7 +22,6 @@ import javax.xml.stream.XMLStreamReader;
 import org.eclipse.daanse.xmla.model.xmla.Command;
 import org.eclipse.daanse.xmla.model.xmla.Execute;
 import org.eclipse.daanse.xmla.model.xmla.Parameter;
-import org.eclipse.daanse.xmla.model.xmla.Parameters;
 import org.eclipse.daanse.xmla.model.xmla.PropertyList;
 import org.eclipse.daanse.xmla.model.xmla.XmlaFactory;
 import org.eclipse.daanse.xmla.model.xmla.XmlaPackage;
@@ -100,7 +101,7 @@ public final class ExecuteRequestReader {
     }
 
     /** The elements a command stands under in a request. */
-    private static final java.util.List<String> COMMAND_PATH = java.util.List.of("Envelope", "Body", "Execute",
+    private static final List<String> COMMAND_PATH = List.of("Envelope", "Body", "Execute",
             "Command");
 
     private static Command readCommand(XMLStreamReader in, String name) throws XMLStreamException {

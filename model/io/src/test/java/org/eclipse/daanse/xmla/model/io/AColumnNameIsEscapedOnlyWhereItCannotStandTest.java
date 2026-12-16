@@ -15,6 +15,7 @@ package org.eclipse.daanse.xmla.model.io;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -47,7 +48,7 @@ class AColumnNameIsEscapedOnlyWhereItCannotStandTest {
         assertThat(ElementNames.encode(name)).isEqualTo(onTheWire);
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void aCharacterBeyondTheBasicPlaneIsKeptOrEscapedWhole() {
         String doubleStruck = new String(Character.toChars(0x1D538));
         assertThat(ElementNames.encode(doubleStruck + "1")).as("a letter outside the basic plane starts a name")
