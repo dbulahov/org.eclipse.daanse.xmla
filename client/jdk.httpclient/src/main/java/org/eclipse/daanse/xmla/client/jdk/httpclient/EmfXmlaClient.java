@@ -63,10 +63,6 @@ import org.eclipse.daanse.xmla.model.xmla.PropertyList;
  */
 public final class EmfXmlaClient {
 
-    private static final String SOAP_ACTION = "\"urn:schemas-microsoft-com:xml-analysis:Discover\"";
-
-    private static final String EXECUTE_ACTION = "\"urn:schemas-microsoft-com:xml-analysis:Execute\"";
-
     /**
      * Identifies this client to the server, and to whatever sits in front of it.
      * <p>

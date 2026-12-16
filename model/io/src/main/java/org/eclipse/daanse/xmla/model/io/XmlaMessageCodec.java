@@ -56,8 +56,6 @@ import org.eclipse.emf.ecore.EStructuralFeature;
  * side has to hold a whole result set in memory.
  */
 public final class XmlaMessageCodec {
-
-    private static final XMLInputFactory INPUT = HardenedXml.input();
     private static final XMLOutputFactory OUTPUT = HardenedXml.output();
 
     private XmlaMessageCodec() {
