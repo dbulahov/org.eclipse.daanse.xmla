@@ -495,7 +495,8 @@ public final class XmlaMessageCodec {
         if (rowset.isSchemaIncluded()) {
             List<RowsetSchemaWriter.Column> columns = new ArrayList<>();
             for (RowsetColumn column : rowset.getColumns()) {
-                columns.add(new RowsetSchemaWriter.Column(column.getField(), column.getName(), column.getXsdType()));
+                columns.add(new RowsetSchemaWriter.Column(column.getField(), column.getName(), column.getXsdType(),
+                        column.isRequired()));
             }
             RowsetSchemaWriter.write(out, columns);
         }
@@ -513,6 +514,10 @@ public final class XmlaMessageCodec {
     private static void writeRowsetCell(XMLStreamWriter out, RowsetCell cell)
             throws XMLStreamException {
         out.writeStartElement(XmlaNamespaces.ROWSET, cell.getName());
+        if (cell.getXsiType() != null) {
+            // a cell of a column declared without a type names its own
+            out.writeAttribute(XmlaNamespaces.XSI_PREFIX, XmlaNamespaces.XSI, "type", cell.getXsiType());
+        }
         if (!cell.getCells().isEmpty()) {
             for (RowsetCell nested : cell.getCells()) {
                 writeRowsetCell(out, nested);
