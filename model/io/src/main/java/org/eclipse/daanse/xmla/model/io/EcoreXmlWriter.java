@@ -159,15 +159,18 @@ public final class EcoreXmlWriter {
     }
 
     private void write(XMLStreamWriter out, EObject object, Plan plan, String elementName) throws XMLStreamException {
-        boolean declare = out.getPrefix(namespace) == null;
-        if (declare) {
+        if (out.getPrefix(namespace) == null) {
             // Nothing has bound this namespace yet — usually because this element is the
             // outermost one the caller writes. Make it the default, as a live server does.
+            // Bound once the element is open, so the binding ends with it: bound before, it
+            // would outlive the element in the scope of its parent, and a sibling written in
+            // the same namespace would go undeclared - the lookup of a second hierarchy would
+            // fall into the namespace of the NormTupleSet around it.
+            out.writeStartElement("", elementName, namespace);
             out.setDefaultNamespace(namespace);
-        }
-        out.writeStartElement(namespace, elementName);
-        if (declare) {
             out.writeDefaultNamespace(namespace);
+        } else {
+            out.writeStartElement(namespace, elementName);
         }
         writeContent(out, object, plan);
         out.writeEndElement();
