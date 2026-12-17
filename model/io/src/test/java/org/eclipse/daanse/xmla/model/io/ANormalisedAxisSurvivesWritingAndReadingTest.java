@@ -122,10 +122,13 @@ class ANormalisedAxisSurvivesWritingAndReadingTest {
             if (in.next() == XMLStreamConstants.START_ELEMENT) {
                 String name = in.getLocalName();
                 if (List.of("NormTupleSet", "NormTuples", "NormTuple", "MemberRef", "MemberOrdinal", "MemberDispInfo",
-                        "MembersLookup", "Members", "Member").contains(name) && !seen.contains(name)) {
+                        "MembersLookup", "Members", "Member").contains(name)) {
+                    // Every one, not only the first: the lookup of the second position is where a
+                    // namespace declared once and then taken for granted goes missing.
                     seen.add(name);
                     String expected = List.of("Members", "Member").contains(name) ? MDDATASET : MSXMLA;
-                    assertThat(in.getNamespaceURI()).as("the namespace of " + name).isEqualTo(expected);
+                    assertThat(in.getNamespaceURI()).as("the namespace of " + name + " number "
+                            + seen.stream().filter(name::equals).count()).isEqualTo(expected);
                 }
             }
         }
