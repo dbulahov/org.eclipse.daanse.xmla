@@ -211,15 +211,24 @@ public final class RowsetSchemaWriter {
         out.writeEndElement();
     }
 
-    /** A dynamic column, as a tabular Execute result names them. */
-    public record Column(String field, String name, String xsdType) {
+    /**
+     * A dynamic column, as a tabular Execute result names them.
+     *
+     * @param required whether every row has a value of it: declared without {@code minOccurs}
+     */
+    public record Column(String field, String name, String xsdType, boolean required) {
+
+        /** A column a row may leave out. */
+        public Column(String field, String name, String xsdType) {
+            this(field, name, xsdType, false);
+        }
     }
 
     /**
      * The same schema for a dynamic column list — what a DMV projection, a
      * drill-through or a {@code Format=Tabular} answer declares, where no generated
-     * row class exists. Every column is optional: an absent element is how the
-     * rowset says NULL.
+     * row class exists. A column is optional unless it is required: an absent
+     * element is how the rowset says NULL.
      */
     public static void write(XMLStreamWriter out, List<Column> columns) throws XMLStreamException {
         out.writeStartElement(XmlaNamespaces.XSD_PREFIX, "schema", XmlaNamespaces.XSD);
@@ -243,7 +252,9 @@ public final class RowsetSchemaWriter {
             if (column.xsdType() != null) {
                 out.writeAttribute("type", column.xsdType());
             }
-            out.writeAttribute("minOccurs", "0");
+            if (!column.required()) {
+                out.writeAttribute("minOccurs", "0");
+            }
             out.writeEndElement();
         }
         out.writeEndElement();

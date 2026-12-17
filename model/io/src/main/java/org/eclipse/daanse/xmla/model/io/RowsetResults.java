@@ -14,12 +14,15 @@
 package org.eclipse.daanse.xmla.model.io;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -221,6 +224,7 @@ public final class RowsetResults {
         ResultSetMetaData metaData = resultSet.getMetaData();
         int columnCount = metaData.getColumnCount();
         List<String> encodedNames = new ArrayList<>();
+        boolean[] variants = new boolean[columnCount];
         for (int index = 1; index <= columnCount; index++) {
             String label = metaData.getColumnLabel(index);
             String encoded = ElementNames.encode(label);
@@ -228,8 +232,14 @@ public final class RowsetResults {
             RowsetColumn column = FACTORY.createRowsetColumn();
             column.setField(label);
             column.setName(encoded);
-            column.setXsdType(sqlToXsdType(metaData.getColumnType(index), metaData.getPrecision(index),
-                    metaData.getScale(index)));
+            boolean variant = metaData.getColumnType(index) == Types.JAVA_OBJECT;
+            variants[index - 1] = variant;
+            // a column whose values vary in type is declared without one, as Analysis Services declares a measure's
+            column.setXsdType(variant ? null
+                    : sqlToXsdType(metaData.getColumnType(index), metaData.getPrecision(index),
+                            metaData.getScale(index)));
+            // a column every row has a value of is declared required, as Analysis Services declares a member's name
+            column.setRequired(metaData.isNullable(index) == ResultSetMetaData.columnNoNulls);
             result.getColumns().add(column);
         }
 
@@ -261,11 +271,35 @@ public final class RowsetResults {
                 RowsetCell cell = FACTORY.createRowsetCell();
                 cell.setName(encodedNames.get(index - 1));
                 cell.setValue(text);
+                if (variants[index - 1]) {
+                    cell.setXsiType(xsiTypeOf(value));
+                }
                 row.getCells().add(cell);
             }
             result.getRows().add(row);
         }
         return result;
+    }
+
+    /**
+     * The type a cell of a column without one names as {@code xsi:type}: one ADOMD.NET knows, which has no
+     * {@code xsd:integer}, so a whole number beyond 64 bits is a decimal.
+     */
+    static String xsiTypeOf(Object value) {
+        return switch (value) {
+        case Long l -> ValueInfo.XSD_LONG;
+        case Integer i -> "xsd:int";
+        case Short s -> ValueInfo.XSD_SHORT;
+        case Byte b -> ValueInfo.XSD_BYTE;
+        case Double d -> ValueInfo.XSD_DOUBLE;
+        case Float f -> ValueInfo.XSD_FLOAT;
+        case BigDecimal d -> ValueInfo.XSD_DECIMAL;
+        case BigInteger i -> ValueInfo.XSD_DECIMAL;
+        case Boolean b -> ValueInfo.XSD_BOOLEAN;
+        case Date d -> "xsd:dateTime";
+        case LocalDateTime d -> "xsd:dateTime";
+        default -> ValueInfo.XSD_STRING;
+        };
     }
 
     private static String sqlToXsdType(int sqlType, int precision, int scale) {
@@ -281,9 +315,15 @@ public final class RowsetResults {
             // xsd:int is 32-bit; wider integers get the unbounded type, as BIGINT does
             return precision <= 9 ? ValueInfo.XSD_INTEGER : ValueInfo.XSD_INTEGER_LONG;
         case Types.BIGINT:
-            return ValueInfo.XSD_INTEGER_LONG;
+            // a whole number of 64 bits, as Analysis Services types one, e.g. of a DAX query
+            return ValueInfo.XSD_LONG;
         case Types.DOUBLE, Types.FLOAT, Types.REAL:
             return ValueInfo.XSD_DOUBLE;
+        case Types.BOOLEAN:
+            return ValueInfo.XSD_BOOLEAN;
+        case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE:
+            // written by Lexical in the form xsd:dateTime requires
+            return "xsd:dateTime";
         default:
             return ValueInfo.XSD_STRING;
         }
