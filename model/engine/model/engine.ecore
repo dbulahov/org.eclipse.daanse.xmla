@@ -83,6 +83,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Action" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="This complex type represents an action. Action is an abstract type, and types for derived Action types are derived from it. Therefore, the XSD for action does not show the elements; instead they are shown within the XSD of each of the derived types. However, all the elements in the base type are explained in the table in this section."/>
     </eAnnotations>
@@ -694,6 +697,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Assembly" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="The Assembly complex type represents a function library that can be invoked from within a Multidimensional Expressions (MDX), Data Mining Extensions (DMX), or SQL query. Assembly is an abstract type and requires an instance to identify the type of Assembly being sent--ComAssembly or ClrAssembly."/>
     </eAnnotations>
@@ -1068,6 +1074,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Binding" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http:///org/eclipse/emf/ecore/util/ExtendedMetaData">
       <details key="name" value="Binding"/>
       <details key="kind" value="elementOnly"/>
@@ -2600,6 +2609,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="DataSource" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="The DataSource complex type represents a source of data for cubes, dimensions, and mining structures. The following complex types extend this type: RelationalDataSource OlapDataSource"/>
     </eAnnotations>
@@ -6412,6 +6424,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="MeasureGroupDimension" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="This complex type represents the relationship between a CubeDimension and a MeasureGroup. MeasureGroupDimension is an abstract class and has derived types for different MeasureGroupDimension types. An XML instance always has one of the derived types. This section does not include the common elements in the XSD; those elements are included within the XSDs for the derived types. However, the table in this section includes the common elements, and those common elements are not included in the tables for the derived types."/>
     </eAnnotations>
@@ -7076,6 +7091,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="MiningStructureColumn" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
       <details key="documentation" value="This complex type represents a column in a MiningStructure. This is an abstract type for the ScalarMiningStructureColumn and TableMiningStructureColumn derived types. The XSD in this section has no elements because the derived classes contain the XSD for the elements. However, the common elements to all derived classes are documented in the following table."/>
     </eAnnotations>
@@ -8096,6 +8114,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="ProactiveCachingBinding" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http:///org/eclipse/emf/ecore/util/ExtendedMetaData">
       <details key="name" value="ProactiveCachingBinding"/>
       <details key="kind" value="elementOnly"/>
@@ -9608,6 +9629,9 @@
     </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="TabularBinding" abstract="true">
+    <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+      <details key="subtypeNamedBy" value="xsi:type"/>
+    </eAnnotations>
     <eAnnotations source="http:///org/eclipse/emf/ecore/util/ExtendedMetaData">
       <details key="name" value="TabularBinding"/>
       <details key="kind" value="elementOnly"/>

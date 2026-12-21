@@ -103,11 +103,12 @@ public final class EcoreXmlReader {
 
     /**
      * Reads the element the reader is positioned on into a new instance of
-     * {@code target}.
+     * {@code declared}, or of the subtype its {@code xsi:type} names.
      * <p>
      * On return the reader sits on the matching END_ELEMENT.
      */
-    public EObject read(XMLStreamReader in, EClass target) throws XMLStreamException {
+    public EObject read(XMLStreamReader in, EClass declared) throws XMLStreamException {
+        EClass target = typedBy(in, declared);
         EObject object = target.getEPackage().getEFactoryInstance().create(target);
         ElementLocation location = null;
         if (path != null) {
@@ -298,6 +299,30 @@ public final class EcoreXmlReader {
         } else {
             object.eSet(feature, child);
         }
+    }
+
+    /**
+     * The subtype an element names by {@code xsi:type}, where the model says the
+     * subtypes of the declared class are named that way - ASSL's
+     * {@code <Dimension xsi:type="RegularMeasureGroupDimension">} - or the declared
+     * class itself.
+     */
+    private static EClass typedBy(XMLStreamReader in, EClass declared) {
+        if (!EcoreXmlWriter.namesSubtypesByXsiType(declared)) {
+            return declared;
+        }
+        String type = in.getAttributeValue(XmlaNamespaces.XSI, "type");
+        if (type == null) {
+            return declared;
+        }
+        String name = type.substring(type.indexOf(':') + 1);
+        for (EClassifier candidate : declared.getEPackage().getEClassifiers()) {
+            if (candidate instanceof EClass eClass && !eClass.isAbstract() && declared.isSuperTypeOf(eClass)
+                    && name.equals(ExtendedMetaData.INSTANCE.getName(eClass))) {
+                return eClass;
+            }
+        }
+        return declared;
     }
 
     /**
