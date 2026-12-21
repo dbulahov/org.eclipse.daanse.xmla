@@ -302,7 +302,8 @@ public class EmfXmlaAdapter {
 
         XmlaRequest request;
         try {
-            request = restoreIdentity(applySessionHeaders(envelope.headers(), exchange));
+            request = applySessionHeaders(envelope.headers(), exchange);
+            request = restoreIdentity(request, exchange.ending);
         } catch (XmlaRefusedException refused) {
             writeRefusal(exchange, target, refused);
             return false;
@@ -668,18 +669,22 @@ public class EmfXmlaAdapter {
      * keeps per-session state under it, opened with the roles of whoever opened it.
      * The other direction serves the in-band handshake, which has no connection to
      * hold what it established. A stand-in identity proves nothing, so a session
-     * carrying a real one wins over it.
+     * carrying a real one wins over it. A request that ends its session is that
+     * session's too: the policy asks who sent it before the session is gone.
      */
-    private XmlaRequest restoreIdentity(XmlaRequest request) {
-        if (sessions == null || request.sessionId() == null) {
+    private XmlaRequest restoreIdentity(XmlaRequest request, String ending) {
+        String sessionId = request.sessionId() != null ? request.sessionId() : ending;
+        if (sessions == null || sessionId == null) {
             return request;
         }
         if (request.isAuthenticated()) {
-            sessions.bindIdentity(request.sessionId(),
-                    new AuthenticatedIdentity(request.principal(), request.roles(), request.claims()));
+            if (request.sessionId() != null) {
+                sessions.bindIdentity(request.sessionId(),
+                        new AuthenticatedIdentity(request.principal(), request.roles(), request.claims()));
+            }
             return request;
         }
-        return sessions.identityOf(request.sessionId()).map(request::withIdentity).orElse(request);
+        return sessions.identityOf(sessionId).map(request::withIdentity).orElse(request);
     }
 
     /** A refusal as a fault: every error it carries, its code the last one's. */
