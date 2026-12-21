@@ -78,7 +78,7 @@ public final class EcoreXmlWriter {
      */
     private record Slot(EStructuralFeature feature, int id, String wireName, String qualifiedNamespace, String wrapper,
             String elementNamespace, EDataType dataType, boolean many, boolean reference, boolean textColumn,
-            boolean xmlDocument) {
+            boolean xmlDocument, boolean subtypeByXsiType) {
     }
 
     /**
@@ -125,7 +125,8 @@ public final class EcoreXmlWriter {
                     elementNamespaceOf(feature),
                     feature instanceof EAttribute && type instanceof EDataType dataType ? dataType : null,
                     feature.isMany(), feature instanceof EReference, isTextColumn(feature),
-                    EcoreXmlReader.isXmlDocument(feature));
+                    EcoreXmlReader.isXmlDocument(feature),
+                    feature instanceof EReference reference && namesSubtypesByXsiType(reference.getEReferenceType()));
             if (isAttribute(feature)) {
                 if (!isElementName(feature)) {
                     attributes.add(slot);
@@ -155,10 +156,14 @@ public final class EcoreXmlWriter {
 
     /** Writes {@code object} as an element named {@code elementName}. */
     public void write(XMLStreamWriter out, EObject object, String elementName) throws XMLStreamException {
-        write(out, object, planOf(object), elementName);
+        write(out, object, planOf(object), elementName, null);
     }
 
-    private void write(XMLStreamWriter out, EObject object, Plan plan, String elementName) throws XMLStreamException {
+    /**
+     * @param subtype the {@code xsi:type} the element carries, or {@code null}
+     */
+    private void write(XMLStreamWriter out, EObject object, Plan plan, String elementName, String subtype)
+            throws XMLStreamException {
         if (out.getPrefix(namespace) == null) {
             // Nothing has bound this namespace yet — usually because this element is the
             // outermost one the caller writes. Make it the default, as a live server does.
@@ -172,8 +177,27 @@ public final class EcoreXmlWriter {
         } else {
             out.writeStartElement(namespace, elementName);
         }
+        if (subtype != null) {
+            writeXsiType(out, subtype);
+        }
         writeContent(out, object, plan);
         out.writeEndElement();
+    }
+
+    /**
+     * {@code xsi:type} naming the subtype in the element's own namespace, the form
+     * a recorded Analysis Services writes: {@code <Dimension
+     * xsi:type="RegularMeasureGroupDimension">}.
+     */
+    private void writeXsiType(XMLStreamWriter out, String subtype) throws XMLStreamException {
+        String xsi = out.getPrefix(XmlaNamespaces.XSI);
+        if (xsi == null || xsi.isEmpty()) {
+            xsi = XmlaNamespaces.XSI_PREFIX;
+            out.writeNamespace(xsi, XmlaNamespaces.XSI);
+        }
+        String own = out.getPrefix(namespace);
+        String qualified = own == null || own.isEmpty() ? subtype : own + ":" + subtype;
+        out.writeAttribute(xsi, XmlaNamespaces.XSI, "type", qualified);
     }
 
     /**
@@ -290,18 +314,24 @@ public final class EcoreXmlWriter {
         String name = slot.wireName();
         if (slot.reference() && value instanceof EObject nested) {
             Plan nestedPlan = planOf(nested);
-            String childName = elementNameOf(slot.feature(), nested, nestedPlan, name);
+            // A subtype keeps the feature's element name and says what it is by xsi:type
+            // where the model asks for it - ASSL does, and AMO cannot build an abstract
+            // MeasureGroupDimension from an element without one.
+            String subtype = slot.subtypeByXsiType() && nested.eClass() != slot.feature().getEType()
+                    ? nestedPlan.extendedName()
+                    : null;
+            String childName = subtype != null ? name : elementNameOf(slot.feature(), nested, nestedPlan, name);
             if (elementNamespace == null && nestedPlan.elementNamespace() != null) {
                 // A class that keeps its own namespace wherever it stands: an msxmla:NormTupleSet in the set group
                 // of a dataset axis.
                 elementNamespace = nestedPlan.elementNamespace();
             }
             if (elementNamespace == null) {
-                write(out, nested, nestedPlan, childName);
+                write(out, nested, nestedPlan, childName, subtype);
             } else {
                 // Reached across a namespace boundary - a WarningColumn stays in the engine
                 // namespace wherever it appears.
-                new EcoreXmlWriter(elementNamespace).write(out, nested, nestedPlan, childName);
+                new EcoreXmlWriter(elementNamespace).write(out, nested, nestedPlan, childName, subtype);
             }
             return;
         }
@@ -386,6 +416,17 @@ public final class EcoreXmlWriter {
             }
         }
         return declared;
+    }
+
+    /**
+     * Whether the model names the subtypes of a class by {@code xsi:type} on an
+     * element of the declared name, as ASSL does, rather than by an element of
+     * their own, as an mddataset Axis does with {@code <Members>} or
+     * {@code <Tuples>}.
+     */
+    static boolean namesSubtypesByXsiType(EClass eClass) {
+        EAnnotation daanse = eClass.getEAnnotation(DAANSE_XMLA);
+        return daanse != null && "xsi:type".equals(daanse.getDetails().get("subtypeNamedBy"));
     }
 
     /** Where this project states what XSD and ExtendedMetaData have no way to. */
