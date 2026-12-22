@@ -9221,6 +9221,9 @@
         <details key="name" value="ServerMode"/>
         <details key="namespace" value="http://schemas.microsoft.com/analysisservices/2011/engine/300"/>
       </eAnnotations>
+      <eAnnotations source="https://www.daanse.org/spec/xmla/1.0">
+        <details key="elementNamespace" value="http://schemas.microsoft.com/analysisservices/2011/engine/300"/>
+      </eAnnotations>
     </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="defaultCompatibilityLevel"
         eType="ecore:EDataType http://www.eclipse.org/emf/2003/XMLType#//LongObject">
